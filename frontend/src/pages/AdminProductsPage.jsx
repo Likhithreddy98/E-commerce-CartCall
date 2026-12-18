@@ -1,4 +1,6 @@
 import { useAdminProductsPage } from "../hooks/useAdminProductsPage.js";
+import { Navigate } from "react-router";
+import { PageError } from "../components/PageError.jsx";
 import { AdminProductsTableSkeleton } from "../components/LoadingSkeletons.jsx";
 import { IK_PRESETS, imageKitOptimizedUrl } from "../lib/imagekitUrl.js";
 import { PackageIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
@@ -9,6 +11,8 @@ function AdminProductsPage() {
   const {
     getToken,
     meData,
+    profileError,
+    productsError,
     modalOpen,
     setModalOpen,
     editing,
@@ -19,9 +23,12 @@ function AdminProductsPage() {
     deleteMutation,
   } = useAdminProductsPage();
 
-  if (meData && meData.user?.role !== "admin") {
+  if (profileError) return <PageError message="Could not verify your account. Please refresh." />;
+  if (!meData) return <AdminProductsTableSkeleton />;
+  if (meData.user?.role !== "admin") {
     return <Navigate to="/" replace />;
   }
+  if (productsError) return <PageError message="Could not load products. Please refresh." />;
 
   function handleDeleteProduct(product) {
     if (!window.confirm(`Delete "${product.name}" permanently?`)) return;
@@ -43,6 +50,7 @@ function AdminProductsPage() {
           type="button"
           className="btn btn-primary btn-sm gap-2"
           onClick={() => {
+            saveMutation.reset();
             setEditing(null);
             setModalOpen(true);
           }}
@@ -108,6 +116,7 @@ function AdminProductsPage() {
                         type="button"
                         className="btn btn-ghost btn-xs gap-1"
                         onClick={() => {
+                          saveMutation.reset();
                           setEditing(p);
                           setModalOpen(true);
                         }}
@@ -142,18 +151,20 @@ function AdminProductsPage() {
         <div className="modal-box max-w-lg">
           <h3 className="text-lg font-bold">{editing ? "Edit product" : "New product"}</h3>
 
-          <AdminProductForm
-            key={editing?.id ?? "new"}
-            initial={editing}
-            saving={saveMutation.isPending}
-            error={saveMutation.isError}
-            getToken={getToken}
-            onCancel={() => {
-              setModalOpen(false);
-              setEditing(null);
-            }}
-            onSubmit={(body) => saveMutation.mutate({ body, id: editing?.id })}
-          />
+          {modalOpen && (
+            <AdminProductForm
+              key={editing?.id ?? "new"}
+              initial={editing}
+              saving={saveMutation.isPending}
+              error={saveMutation.isError}
+              getToken={getToken}
+              onCancel={() => {
+                setModalOpen(false);
+                setEditing(null);
+              }}
+              onSubmit={(body) => saveMutation.mutate({ body, id: editing?.id })}
+            />
+          )}
         </div>
 
         <button

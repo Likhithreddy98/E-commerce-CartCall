@@ -9,7 +9,7 @@ export function useAdminProductsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
 
-  const { data: meData } = useQuery({
+  const { data: meData, error: profileError } = useQuery({
     queryKey: ["me"],
     queryFn: () => apiFetch("/api/me", { getToken }),
     enabled: isSignedIn,
@@ -17,7 +17,11 @@ export function useAdminProductsPage() {
 
   const isAdmin = meData?.user?.role === "admin";
 
-  const { data, isLoading } = useQuery({
+  const {
+    data,
+    isLoading,
+    error: productsError,
+  } = useQuery({
     queryKey: ["admin", "products"],
     queryFn: () => apiFetch("/api/admin/products", { getToken }),
     enabled: isSignedIn && isAdmin,
@@ -39,6 +43,7 @@ export function useAdminProductsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin", "products"] });
       queryClient.invalidateQueries({ queryKey: ["products"] });
+      queryClient.invalidateQueries({ queryKey: ["product"] });
       queryClient.invalidateQueries({ queryKey: ["product-categories"] });
       setModalOpen(false);
       setEditing(null);
@@ -51,6 +56,7 @@ export function useAdminProductsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin", "products"] });
       queryClient.invalidateQueries({ queryKey: ["products"] });
+      queryClient.invalidateQueries({ queryKey: ["product"] });
       queryClient.invalidateQueries({ queryKey: ["product-categories"] });
     },
     onError: (err) => {
@@ -61,8 +67,9 @@ export function useAdminProductsPage() {
 
   return {
     getToken,
-    isSignedIn,
     meData,
+    profileError,
+    productsError,
     modalOpen,
     setModalOpen,
     editing,

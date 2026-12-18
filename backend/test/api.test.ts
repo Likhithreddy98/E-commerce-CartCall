@@ -8,6 +8,7 @@ import { createApp } from "../src/app.js";
 import { seed } from "../src/catalog.js";
 import { Webhook } from "standardwebhooks";
 import { createServer } from "node:http";
+import { StreamChat } from "stream-chat";
 
 let mongo: MongoMemoryServer;
 let client: MongoClient;
@@ -20,7 +21,12 @@ before(async () => {
   const app = await createApp(client.db(), (req, res, next) => {
     const identity = req.get("x-test-user");
     if (!identity) return void res.status(401).json({ error: "Unauthorized" });
-    res.locals.user = { clerkUserId: identity, role: req.get("x-test-role") || "customer" };
+    res.locals.user = {
+      clerkUserId: identity,
+      role: req.get("x-test-role") || "customer",
+      displayName: null,
+      email: identity + "@example.com",
+    };
     next();
   });
   server = app.listen(0, "127.0.0.1");
@@ -152,7 +158,6 @@ test("checkout rejects malformed, inactive and duplicate items", async () => {
   assert.equal(await client.db().collection("orders").countDocuments(), 0);
 });
 
-
 test("checkout uses database prices and concurrent signed deliveries fulfill exactly once", async () => {
   let checkout: any;
   const polar = createServer(async (req, res) => {
@@ -213,6 +218,28 @@ test("checkout uses database prices and concurrent signed deliveries fulfill exa
   assert.equal((await orders.findOne({ status: "paid" }))?.expiresAt, undefined);
 });
 
+test("admin deletion protects product images used by pending and paid orders", async () => {
+  const products = client.db().collection("products");
+  const orders = client.db().collection("orders");
+  const product = await products.findOne({ slug: "aurora-headphones" });
+  assert.ok(product);
+  const id = product._id.toHexString();
+  const { insertedId } = await orders.insertOne({
+    status: "pending",
+    userId: "test-buyer",
+    items: [{ product: { id } }],
+  });
+  try {
+    const remove = () => api("/admin/products/" + id, "DELETE", undefined, "admin");
+    assert.equal((await remove()).status, 409);
+    await orders.updateOne({ _id: insertedId }, { $set: { status: "paid" } });
+    assert.equal((await remove()).status, 409);
+    assert.ok(await products.findOne({ _id: product._id }));
+  } finally {
+    await orders.deleteOne({ _id: insertedId });
+  }
+});
+
 test("order visibility is scoped to the owner and staff", async () => {
   const { orders } = await (await api("/orders")).json();
   assert.equal(orders[0].previewItems[0].quantity, 2);
@@ -236,4 +263,40 @@ test("customers cannot send video invites even on their own order", async () => 
   const path = "/orders/" + order!._id + "/video-invite";
   assert.equal((await api(path, "POST")).status, 403);
   assert.equal((await api(path, "POST", {}, "support", "staff")).status, 503);
+});
+
+test("staff invitations add the buyer before sending the call link", async (t) => {
+  const db = client.db();
+  const userId = "invite-buyer";
+  const users = db.collection("users");
+  await users.insertOne({ clerkUserId: userId, displayName: "Buyer", role: "customer" });
+  const { insertedId } = await db.collection("orders").insertOne({ userId, status: "paid" });
+  const members: string[] = [];
+  const channel = {
+    async create() {},
+    async addMembers(ids: string[]) {
+      members.push(...ids);
+    },
+    async sendMessage(message: { custom: { join_url: string } }) {
+      assert.deepEqual(members, ["clerk_staff", "clerk_invite-buyer"]);
+      assert.equal(new URL(message.custom.join_url).pathname, "/orders/" + insertedId + "/call");
+    },
+  };
+  const send = t.mock.method(channel, "sendMessage");
+  t.mock.method(StreamChat, "getInstance", () => ({
+    async upsertUser() {},
+    channel: () => channel,
+  }));
+  process.env.STREAM_API_KEY = "test";
+  process.env.STREAM_API_SECRET = "test";
+  try {
+    const path = "/orders/" + insertedId + "/video-invite";
+    assert.equal((await api(path, "POST", {}, "support", "staff")).status, 200);
+    assert.equal(send.mock.callCount(), 1);
+  } finally {
+    delete process.env.STREAM_API_KEY;
+    delete process.env.STREAM_API_SECRET;
+    await users.deleteOne({ clerkUserId: userId });
+    await db.collection("orders").deleteOne({ _id: insertedId });
+  }
 });

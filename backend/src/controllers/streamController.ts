@@ -1,4 +1,5 @@
 import type { RequestHandler } from "express";
+import type { Db } from "mongodb";
 import type { User } from "../db/schema.js";
 import { getStreamChatServer, streamChatDisplayName, streamUserId } from "../lib/stream.js";
 
@@ -30,14 +31,28 @@ export const createStreamToken: RequestHandler = (_req, res) => {
   res.json({ token, apiKey, userId, name });
 };
 
-export const inviteToCall: RequestHandler = async (_req, res) => {
-  const { channel, userId } = res.locals.support;
-  const origin = process.env.FRONTEND_URL || "http://localhost:5173";
-  const joinUrl = new URL("/orders/" + res.locals.order.id + "/call", origin).href;
-  await channel.sendMessage({
-    user_id: userId,
-    text: "Join the support video call: " + joinUrl,
-    custom: { video_invite: true, join_url: joinUrl },
-  });
-  res.json({ ok: true, joinUrl });
-};
+export function inviteToCall(db: Db): RequestHandler {
+  return async (_req, res) => {
+    const { channel, userId, server } = res.locals.support;
+    const clerkUserId = res.locals.order.userId;
+    const customerId = streamUserId(clerkUserId);
+    // Staff can initiate support before the buyer has opened the conversation.
+    if (customerId !== userId) {
+      const owner = await db.collection<User>("users").findOne({ clerkUserId });
+      if (!owner) return void res.status(404).json({ error: "Customer account unavailable" });
+      await server.upsertUser({
+        id: customerId,
+        name: streamChatDisplayName(owner.role, owner.displayName, owner.email),
+      });
+      await channel.addMembers([customerId]);
+    }
+    const origin = process.env.FRONTEND_URL || "http://localhost:5173";
+    const joinUrl = new URL("/orders/" + res.locals.order.id + "/call", origin).href;
+    await channel.sendMessage({
+      user_id: userId,
+      text: "Join the support video call: " + joinUrl,
+      custom: { video_invite: true, join_url: joinUrl },
+    });
+    res.json({ ok: true, joinUrl });
+  };
+}

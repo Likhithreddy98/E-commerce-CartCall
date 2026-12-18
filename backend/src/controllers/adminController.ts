@@ -4,6 +4,7 @@ import { ObjectId, type Db } from "mongodb";
 import { z } from "zod";
 import { productInput, serialize, type Product } from "../catalog.js";
 import { isAdmin } from "../lib/roles.js";
+import type { Order } from "../orders.js";
 
 const objectId = z
   .string()
@@ -54,6 +55,15 @@ export function adminRouter(db: Db) {
   });
   router.delete("/products/:id", async (req, res) => {
     const _id = objectId.parse(req.params.id);
+    const inUse = await db
+      .collection<Order>("orders")
+      .findOne({ "items.product.id": _id.toHexString() }, { projection: { _id: 1 } });
+    if (inUse) {
+      return void res.status(409).json({
+        error:
+          "This product is part of an order or checkout. Deactivate it to hide it from the store.",
+      });
+    }
     const row = await products.findOneAndDelete({ _id });
     if (!row) return void res.status(404).json({ error: "Product unavailable" });
     if (row.imageKitFileId && process.env.IMAGEKIT_PRIVATE_KEY) {

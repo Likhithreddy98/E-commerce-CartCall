@@ -55,7 +55,7 @@ export function orderRouter(db: Db) {
       next();
     },
     connectSupport,
-    inviteToCall,
+    inviteToCall(db),
   );
   return router;
 }

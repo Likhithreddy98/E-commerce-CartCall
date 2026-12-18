@@ -1,8 +1,7 @@
-import { existsSync } from 'node:fs'
+import './instrument.js'
 import { MongoClient } from 'mongodb'
 import { createApp } from './app.js'
 
-if (existsSync('backend/.env')) process.loadEnvFile('backend/.env')
 const uri = process.env.MONGODB_URI
 if (!uri) throw new Error('Set MONGODB_URI in backend/.env')
 const client = new MongoClient(uri, { serverSelectionTimeoutMS: 5000 })

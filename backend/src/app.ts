@@ -6,6 +6,8 @@ import { prepareOrders } from './orders.js'
 import { createCheckout } from './controllers/checkoutController.js'
 import { polarWebhookHandler } from './webhooks/polar.js'
 import { orderRouter } from './controllers/orderController.js'
+import * as Sentry from '@sentry/node'
+import { randomUUID } from 'node:crypto'
 import express, { type ErrorRequestHandler } from 'express'
 import type { Db } from 'mongodb'
 import { ZodError } from 'zod'
@@ -23,6 +25,7 @@ const handleError: ErrorRequestHandler = (error, _req, res, _next) => {
     res.status(error.status).json({ error: 'Invalid request body' })
     return
   }
+  Sentry.captureException(error, { tags: { requestId: String(res.getHeader('X-Request-Id')) } })
   console.error(error.name)
   res.status(500).json({ error: 'Unable to complete request' })
 }
@@ -30,6 +33,18 @@ const handleError: ErrorRequestHandler = (error, _req, res, _next) => {
 export async function createApp(db: Db, auth = authenticate(db)) {
   const app = express()
   app.disable('x-powered-by')
+  app.use((req, res, next) => {
+    const requestId = randomUUID()
+    const start = Date.now()
+    res.setHeader('X-Request-Id', requestId)
+    res.on('finish', () => {
+      const event = { requestId, method: req.method, route: req.route?.path || 'unmatched',
+        status: res.statusCode, durationMs: Date.now() - start }
+      console.info(JSON.stringify(event))
+      Sentry.logger.info('HTTP request', event)
+    })
+    next()
+  })
   await db.collection('users').createIndex({ clerkUserId: 1 }, { unique: true })
   app.post('/webhooks/clerk', express.raw({ type: 'application/json' }), clerkWebhookHandler(db))
   app.post('/webhooks/polar', express.raw({ type: 'application/json' }), polarWebhookHandler(db))

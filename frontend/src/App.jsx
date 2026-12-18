@@ -10,6 +10,7 @@ import OrderSummaryPage from './pages/OrderSummaryPage'
 import { lazy, Suspense } from 'react'
 const OrderVideoPage = lazy(() => import('./pages/OrderVideoPage'))
 const OrderChatPage = lazy(() => import('./pages/OrderChatPage'))
+import { SentryDemoPage } from './pages/SentryDemoPage'
 import HomePage from './pages/HomePage'
 import ProductDetailPage from './pages/ProductDetailPage'
 import CartPage from './pages/CartPage'
@@ -31,6 +32,7 @@ export default function App() {
       </Route>
       <Route path="/orders/:id/call" element={isSignedIn ?
         <Suspense fallback={<PageLoader />}><OrderVideoPage /></Suspense> : <Navigate to="/" replace />} />
+      {import.meta.env.DEV && <Route path="/demo-sentry" element={<SentryDemoPage />} />}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   </Layout>

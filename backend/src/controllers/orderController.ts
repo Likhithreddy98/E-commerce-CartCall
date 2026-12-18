@@ -1,4 +1,4 @@
-import { connectSupport, createStreamToken } from './streamController.js'
+import { connectSupport, createStreamToken, inviteToCall } from './streamController.js'
 import { Router } from 'express'
 import { ObjectId, type Db } from 'mongodb'
 import { serialize } from '../catalog.js'
@@ -37,5 +37,9 @@ export function orderRouter(db: Db) {
     res.json({ order, items })
   })
   router.post('/:id/stream-channel', connectSupport, createStreamToken)
+  router.post('/:id/video-invite', (_req, res, next) => {
+    if (!isStaff(res.locals.user.role)) return void res.status(403).json({ error: 'Staff only' })
+    next()
+  }, connectSupport, inviteToCall)
   return router
 }

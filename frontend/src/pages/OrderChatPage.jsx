@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { HeadphonesIcon, VideoIcon } from "lucide-react";
 import { OrderChatPanelSkeleton } from "../components/LoadingSkeletons.jsx";
 import { PageError } from "../components/PageError.jsx";
@@ -43,6 +44,9 @@ function OrderChatPage() {
               when needed; both sides use the same Join button.
             </p>
 
+            {channel.state.messages.some(message => message.custom?.video_invite) && (
+              <Link className="btn btn-primary mt-3" to="../call" relative="path">Join video call</Link>
+            )}
             {canInvite ? (
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <button

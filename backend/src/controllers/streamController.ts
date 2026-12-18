@@ -29,3 +29,15 @@ export const createStreamToken: RequestHandler = (_req, res) => {
   const token = server.createToken(userId, Math.floor(Date.now() / 1000) + 3600)
   res.json({ token, apiKey, userId, name })
 }
+
+export const inviteToCall: RequestHandler = async (_req, res) => {
+  const { channel, userId } = res.locals.support
+  const origin = process.env.FRONTEND_URL || 'http://localhost:5173'
+  const joinUrl = new URL('/orders/' + res.locals.order.id + '/call', origin).href
+  await channel.sendMessage({
+    user_id: userId,
+    text: 'Join the support video call: ' + joinUrl,
+    custom: { video_invite: true, join_url: joinUrl }
+  })
+  res.json({ ok: true, joinUrl })
+}

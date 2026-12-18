@@ -58,7 +58,7 @@ export function useOrderChatPage() {
   }, [paid, id, getToken]);
 
   const channel = client && id ? client.channel("messaging", `order-${id}`) : null;
-  const canInvite = false;
+  const canInvite = role === "support" || role === "admin";
 
   return { paid, client, error, channel, canInvite, inviteMutation };
 }

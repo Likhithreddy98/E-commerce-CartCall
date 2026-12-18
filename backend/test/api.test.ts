@@ -181,3 +181,10 @@ test('support channel is limited to paid order participants', async () => {
   assert.equal((await api(path, 'POST', {}, 'customer', 'bob')).status, 404)
   assert.equal((await api(path, 'POST')).status, 503)
 })
+
+test('customers cannot send video invites even on their own order', async () => {
+  const order = await client.db().collection('orders').findOne({ status: 'paid' })
+  const path = '/orders/' + order!._id + '/video-invite'
+  assert.equal((await api(path, 'POST')).status, 403)
+  assert.equal((await api(path, 'POST', {}, 'support', 'staff')).status, 503)
+})

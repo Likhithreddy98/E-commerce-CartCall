@@ -32,7 +32,8 @@
     "zod": "^3.25.76",
     "zustand": "^5.1.0",
     "stream-chat": "9.41.0",
-    "stream-chat-react": "13.14.3"
+    "stream-chat-react": "13.14.3",
+    "@stream-io/video-react-sdk": "1.35.1"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",

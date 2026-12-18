@@ -47,7 +47,16 @@ const Navbar = () => {
             <span className="hidden sm:inline">Shop</span>
           </Link>
 
+          <Show when={"signed-in"}>
 
+
+            {role === "admin" ? (
+              <Link to="/admin" className="btn btn-ghost gap-2 font-medium text-secondary">
+                <SettingsIcon className="size-6" aria-hidden />
+                <span className="hidden sm:inline">Admin</span>
+              </Link>
+            ) : null}
+          </Show>
 
           <Link
             to="/cart"

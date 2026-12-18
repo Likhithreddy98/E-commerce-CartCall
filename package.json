@@ -17,6 +17,7 @@
     "@clerk/backend": "^3.41.0",
     "@clerk/express": "^2.1.112",
     "@clerk/react": "^6.22.4",
+    "@imagekit/nodejs": "^7.15.0",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-query": "^5.108.8",
     "daisyui": "^5.8.3",

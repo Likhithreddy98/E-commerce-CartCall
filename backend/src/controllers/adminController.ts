@@ -1,3 +1,4 @@
+import ImageKit from '@imagekit/nodejs'
 import { Router } from 'express'
 import { ObjectId, type Db } from 'mongodb'
 import { z } from 'zod'
@@ -12,6 +13,16 @@ export function adminRouter(db: Db) {
   router.use((_req, res, next) => {
     if (!isAdmin(res.locals.user.role)) return void res.status(403).json({ error: 'Admin only' })
     next()
+  })
+
+  router.get('/imagekit/auth', (_req, res) => {
+    const { IMAGEKIT_PRIVATE_KEY: privateKey, IMAGEKIT_PUBLIC_KEY: publicKey,
+      IMAGEKIT_URL_ENDPOINT: urlEndpoint } = process.env
+    if (!privateKey || !publicKey || !urlEndpoint) {
+      return void res.status(503).json({ error: 'ImageKit is not configured' })
+    }
+    const client = new ImageKit({ privateKey })
+    res.json({ ...client.helper.getAuthenticationParameters(), publicKey, urlEndpoint })
   })
 
   router.get('/products', async (_req, res) => {
@@ -35,6 +46,12 @@ export function adminRouter(db: Db) {
     const _id = objectId.parse(req.params.id)
     const row = await products.findOneAndDelete({ _id })
     if (!row) return void res.status(404).json({ error: 'Product unavailable' })
+    if (row.imageKitFileId && process.env.IMAGEKIT_PRIVATE_KEY) {
+      const client = new ImageKit({ privateKey: process.env.IMAGEKIT_PRIVATE_KEY })
+      await client.files.delete(row.imageKitFileId).catch(() => {
+        console.warn('Image cleanup pending', row.imageKitFileId)
+      })
+    }
     res.json({ ok: true })
   })
   return router

@@ -87,3 +87,15 @@ test('admin product operations validate roles and preserve partial updates', asy
   assert.equal((await api(url, 'DELETE', undefined, 'admin')).status, 200)
   assert.equal((await api(url, 'DELETE', undefined, 'admin')).status, 404)
 })
+
+test('only administrators receive a signed ImageKit upload', async () => {
+  const path = '/admin/imagekit/auth'
+  assert.equal((await api(path)).status, 403)
+  process.env.IMAGEKIT_PRIVATE_KEY = 'private_test_only'
+  process.env.IMAGEKIT_PUBLIC_KEY = 'public_test_only'
+  process.env.IMAGEKIT_URL_ENDPOINT = 'https://ik.imagekit.io/test'
+  const response = await api(path, 'GET', undefined, 'admin')
+  const auth = await response.json()
+  assert.ok(auth.signature && auth.token && auth.expire)
+  assert.equal(JSON.stringify(auth).includes('private_test_only'), false)
+})

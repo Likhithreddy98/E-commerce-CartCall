@@ -1,26 +1,21 @@
 import { createRoot } from 'react-dom/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { BrowserRouter, Link, Routes, Route } from 'react-router'
-import HomePage from './pages/HomePage'
-import ProductDetailPage from './pages/ProductDetailPage'
-import CartPage from './pages/CartPage'
-import { useCart } from './store/cart'
+import { BrowserRouter } from 'react-router'
+import { ClerkProvider, useAuth } from '@clerk/react'
+import { useMemo } from 'react'
+import App from './App'
 import './index.css'
 
-const client = new QueryClient()
-function App() {
-  const count = useCart(s => s.items.reduce((n, item) => n + item.quantity, 0))
-  return <main className="mx-auto max-w-7xl p-6">
-    <nav className="flex justify-between mb-6">
-      <Link to="/">CartCall</Link><Link to="/cart">Cart ({count})</Link>
-    </nav>
-    <Routes>
-      <Route path="/" element={<HomePage />} />
-      <Route path="/product/:slug" element={<ProductDetailPage />} />
-      <Route path="/cart" element={<CartPage />} />
-    </Routes>
-  </main>
+function Session() {
+  const { userId } = useAuth()
+  const client = useMemo(() => new QueryClient(), [userId])
+  return <QueryClientProvider client={client}>
+    <BrowserRouter><App key={userId} /></BrowserRouter>
+  </QueryClientProvider>
 }
+
+const publishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
 createRoot(document.getElementById('root')).render(
-  <QueryClientProvider client={client}><BrowserRouter><App /></BrowserRouter></QueryClientProvider>
+  publishableKey ? <ClerkProvider publishableKey={publishableKey}><Session /></ClerkProvider>
+    : <p className="p-8">Set VITE_CLERK_PUBLISHABLE_KEY in frontend/.env to open CartCall.</p>
 )

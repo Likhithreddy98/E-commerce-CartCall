@@ -1,29 +1,26 @@
-import React from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Link, Routes, Route } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { Video } from 'lucide-react'
-import { Catalog, Product } from './Shop'
-import './style.css'
+import { BrowserRouter, Link, Routes, Route } from 'react-router'
+import HomePage from './pages/HomePage'
+import ProductDetailPage from './pages/ProductDetailPage'
+import CartPage from './pages/CartPage'
+import { useCart } from './store/cart'
+import './index.css'
 
-const queries = new QueryClient({ defaultOptions: { queries: { retry: 1 } } })
-
+const client = new QueryClient()
 function App() {
-  return <BrowserRouter>
-    <header><nav className="wrap flex items-center gap-5">
-      <Link to="/" className="brand"><Video size={25} />CartCall</Link>
-      <Link to="/">Shop</Link>
-    </nav></header>
-    <main className="wrap">
-      <Routes>
-        <Route path="/" element={<Catalog />} />
-        <Route path="/products/:slug" element={<Product />} />
-        <Route path="*" element={<Link to="/">Page unavailable · Return to shop</Link>} />
-      </Routes>
-    </main>
-  </BrowserRouter>
+  const count = useCart(s => s.items.reduce((n, item) => n + item.quantity, 0))
+  return <main className="mx-auto max-w-7xl p-6">
+    <nav className="flex justify-between mb-6">
+      <Link to="/">CartCall</Link><Link to="/cart">Cart ({count})</Link>
+    </nav>
+    <Routes>
+      <Route path="/" element={<HomePage />} />
+      <Route path="/product/:slug" element={<ProductDetailPage />} />
+      <Route path="/cart" element={<CartPage />} />
+    </Routes>
+  </main>
 }
-
 createRoot(document.getElementById('root')).render(
-  <QueryClientProvider client={queries}><App /></QueryClientProvider>
+  <QueryClientProvider client={client}><BrowserRouter><App /></BrowserRouter></QueryClientProvider>
 )

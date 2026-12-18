@@ -24,7 +24,8 @@
     "react-dom": "^19.2.0",
     "react-router": "^7.18.8",
     "tailwindcss": "^4.3.5",
-    "zod": "^3.25.76"
+    "zod": "^3.25.76",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",

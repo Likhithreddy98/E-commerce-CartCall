@@ -30,7 +30,9 @@
     "standardwebhooks": "^1.4.2",
     "tailwindcss": "^4.3.5",
     "zod": "^3.25.76",
-    "zustand": "^5.1.0"
+    "zustand": "^5.1.0",
+    "stream-chat": "9.41.0",
+    "stream-chat-react": "13.14.3"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",

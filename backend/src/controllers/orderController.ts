@@ -1,3 +1,4 @@
+import { connectSupport, createStreamToken } from './streamController.js'
 import { Router } from 'express'
 import { ObjectId, type Db } from 'mongodb'
 import { serialize } from '../catalog.js'
@@ -35,5 +36,6 @@ export function orderRouter(db: Db) {
     const { items, ...order } = res.locals.order
     res.json({ order, items })
   })
+  router.post('/:id/stream-channel', connectSupport, createStreamToken)
   return router
 }

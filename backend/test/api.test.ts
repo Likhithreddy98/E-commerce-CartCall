@@ -174,3 +174,10 @@ test('order visibility is scoped to the owner and staff', async () => {
   assert.equal((await api(path, 'GET', undefined, 'support', 'staff')).status, 200)
   assert.equal((await api('/orders/invalid')).status, 404)
 })
+
+test('support channel is limited to paid order participants', async () => {
+  const order = await client.db().collection('orders').findOne({ status: 'paid' })
+  const path = '/orders/' + order!._id + '/stream-channel'
+  assert.equal((await api(path, 'POST', {}, 'customer', 'bob')).status, 404)
+  assert.equal((await api(path, 'POST')).status, 503)
+})

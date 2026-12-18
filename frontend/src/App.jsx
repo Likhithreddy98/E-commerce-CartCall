@@ -7,6 +7,8 @@ import CheckoutReturnPage from './pages/CheckoutReturnPage'
 import OrdersPage from './pages/OrdersPage'
 import OrderDetailPage from './pages/OrderDetailPage'
 import OrderSummaryPage from './pages/OrderSummaryPage'
+import { lazy, Suspense } from 'react'
+const OrderChatPage = lazy(() => import('./pages/OrderChatPage'))
 import HomePage from './pages/HomePage'
 import ProductDetailPage from './pages/ProductDetailPage'
 import CartPage from './pages/CartPage'
@@ -23,6 +25,7 @@ export default function App() {
       <Route path="/checkout/return" element={isSignedIn ? <CheckoutReturnPage /> : <Navigate to="/" replace />} />
       <Route path="/orders" element={isSignedIn ? <OrdersPage /> : <Navigate to="/" replace />} />
       <Route path="/orders/:id" element={isSignedIn ? <OrderDetailPage /> : <Navigate to="/" replace />}>
+        <Route path="chat" element={<Suspense fallback={<PageLoader />}><OrderChatPage /></Suspense>} />
         <Route index element={<OrderSummaryPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

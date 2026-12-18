@@ -8,8 +8,9 @@ export const productInput = z.object({
   name: z.string().trim().min(1).max(100),
   category: z.string().trim().min(1).max(40),
   description: z.string().trim().max(1500),
-  priceCents: z.number().int().min(50).max(10000000),
-  imageUrl: z.string().url().startsWith('https://').max(2048),
+  priceCents: z.number().int().min(1).max(10000000),
+  imageUrl: z.string().url().startsWith('https://').max(2048).nullable().default(null),
+  imageKitFileId: z.string().max(180).nullable().default(null),
   currency: z.literal('usd').default('usd'),
   active: z.boolean()
 })

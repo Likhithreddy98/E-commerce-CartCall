@@ -1,11 +1,16 @@
 import { catalog } from './catalog.js'
 import { authenticate } from './auth.js'
 import { clerkWebhookHandler } from './webhooks/clerk.js'
+import { adminRouter } from './controllers/adminController.js'
 import express, { type ErrorRequestHandler } from 'express'
 import type { Db } from 'mongodb'
 import { ZodError } from 'zod'
 
 const handleError: ErrorRequestHandler = (error, _req, res, _next) => {
+  if (error.code === 11000) {
+    res.status(409).json({ error: 'Record already exists' })
+    return
+  }
   if (error instanceof ZodError) {
     res.status(400).json({ error: 'Invalid input', fields: error.flatten().fieldErrors })
     return
@@ -30,6 +35,7 @@ export async function createApp(db: Db, auth = authenticate(db)) {
     res.json({ status: 'ok' })
   })
   app.use('/api', auth)
+  app.use('/api/admin', adminRouter(db))
   app.get('/api/me', (_req, res) => res.json({ user: res.locals.user }))
   app.use((_req, res) => res.status(404).json({ error: 'Route not found' }))
   app.use(handleError)

@@ -64,3 +64,26 @@ test('profile requires authentication and unsigned events cannot create users', 
   assert.equal(response.status, 400)
   assert.equal(await client.db().collection('users').countDocuments(), 0)
 })
+
+function api(path: string, method = 'GET', body?: unknown, role = 'customer', user = 'alice') {
+  return fetch(base + '/api' + path, {
+    method, body: JSON.stringify(body),
+    headers: { 'content-type': 'application/json', 'x-test-user': user, 'x-test-role': role }
+  })
+}
+
+test('admin product operations validate roles and preserve partial updates', async () => {
+  const path = '/admin/products'
+  assert.equal((await api(path)).status, 403)
+  const product = { name: 'Lens', category: 'Photo', slug: 'lens', description: '', active: true, priceCents: 900 }
+  const create = (body: unknown) => api(path, 'POST', body, 'admin')
+  assert.equal((await create({ ...product, priceCents: -1 })).status, 400)
+  const response = await create(product)
+  assert.equal(response.status, 201)
+  const url = path + '/' + (await response.json()).product.id
+  assert.equal((await create(product)).status, 409)
+  const update = await api(url, 'PATCH', { active: false }, 'admin')
+  assert.equal((await update.json()).product.name, 'Lens')
+  assert.equal((await api(url, 'DELETE', undefined, 'admin')).status, 200)
+  assert.equal((await api(url, 'DELETE', undefined, 'admin')).status, 404)
+})

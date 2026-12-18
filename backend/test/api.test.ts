@@ -5,6 +5,9 @@ import type { Server } from "node:http";
 import { MongoMemoryServer } from "mongodb-memory-server-core";
 import { MongoClient } from "mongodb";
 import { createApp } from "../src/app.js";
+import { seed } from "../src/catalog.js";
+import { Webhook } from "standardwebhooks";
+import { createServer } from "node:http";
 
 let mongo: MongoMemoryServer;
 let client: MongoClient;
@@ -39,8 +42,6 @@ test("health pings MongoDB and unknown endpoints return 404", async () => {
   assert.equal((await fetch(base + "/missing")).status, 404);
 });
 
-import { seed } from "../src/catalog.js";
-
 test("catalog only shows active products and preserves edits on reseed", async () => {
   const db = client.db();
   await seed(db);
@@ -65,6 +66,36 @@ test("profile requires authentication and unsigned events cannot create users", 
   });
   assert.equal(response.status, 400);
   assert.equal(await client.db().collection("users").countDocuments(), 0);
+});
+
+test("signed Clerk events synchronize roles without duplicating user records", async () => {
+  const secret = "whsec_dGVzdA==";
+  process.env.CLERK_WEBHOOK_SECRET = secret;
+  const signer = new Webhook(secret);
+  const users = client.db().collection("users");
+  async function send(type: string, role: string) {
+    const data = { id: "user_test", first_name: "Sam", public_metadata: { role } };
+    const body = JSON.stringify({ type, data, object: "event" });
+    const now = new Date();
+    const response = await fetch(base + "/webhooks/clerk", {
+      method: "POST",
+      body,
+      headers: {
+        "content-type": "application/json",
+        "svix-id": type,
+        "svix-timestamp": String(Math.floor(now.getTime() / 1000)),
+        "svix-signature": signer.sign(type, now, body),
+      },
+    });
+    assert.equal(response.status, 200);
+  }
+  await send("user.created", "unknown");
+  assert.equal((await users.findOne({ clerkUserId: "user_test" }))?.role, "customer");
+  await send("user.updated", "support");
+  assert.equal(await users.countDocuments(), 1);
+  assert.equal((await users.findOne({ clerkUserId: "user_test" }))?.role, "support");
+  await send("user.deleted", "support");
+  assert.equal(await users.countDocuments(), 0);
 });
 
 function api(path: string, method = "GET", body?: unknown, role = "customer", user = "alice") {
@@ -121,8 +152,6 @@ test("checkout rejects malformed, inactive and duplicate items", async () => {
   assert.equal(await client.db().collection("orders").countDocuments(), 0);
 });
 
-import { Webhook } from "standardwebhooks";
-import { createServer } from "node:http";
 
 test("checkout uses database prices and concurrent signed deliveries fulfill exactly once", async () => {
   let checkout: any;

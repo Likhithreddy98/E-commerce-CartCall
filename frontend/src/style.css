@@ -1,0 +1,24 @@
+@import "tailwindcss";
+@plugin "daisyui" {
+  themes: light --default;
+}
+body { color: #192823; font-family: "Segoe UI", sans-serif; }
+.wrap { width: min(91%, 1160px); margin: auto; }
+header { border-bottom: 1px solid #e3e9e6; }
+nav { min-height: 76px; padding: 14px 0; flex-wrap: wrap; font-weight: 600; }
+.brand { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 25px; letter-spacing: -1.2px; margin-right: auto; }
+.brand svg { color: #008362; }
+main { padding: 32px 0 80px; }
+.hero-panel { background: linear-gradient(90deg,#10261ff5, #18272570 55%, transparent),url('https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=1600&q=85') center 48% / cover; color: white; border-radius: 24px; padding: clamp(28px,6vw,82px); }
+h1,h2 { font-weight: 700; letter-spacing: -.055em; line-height: 1.02; }
+h1 { font-size: clamp(46px,7vw,92px); }
+h2 { font-size: clamp(29px,4vw,42px); }
+.hero-panel p { margin: 20px 0 26px; font-size: 18px; }
+.hero-panel .btn { background: #d6fd83; border: 0; border-radius: 99px; padding: 23px; }
+#products { padding-top: 44px; }
+.row { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.tile img { width:100%; aspect-ratio: 1.26; object-fit:cover; border-radius:16px; }
+.tile:hover strong, nav a:hover { text-decoration: underline; }
+small { color:#52675f; }
+[role=alert] { color:#ae2727; }
+.btn { white-space: normal; }

@@ -48,7 +48,10 @@ const Navbar = () => {
           </Link>
 
           <Show when={"signed-in"}>
-
+            <Link to="/orders" className="btn btn-ghost gap-2 font-medium">
+              <PackageIcon className="size-6 opacity-90" aria-hidden />
+              <span className="hidden sm:inline">Orders</span>
+            </Link>
 
             {role === "admin" ? (
               <Link to="/admin" className="btn btn-ghost gap-2 font-medium text-secondary">

@@ -1,6 +1,8 @@
 import { Link, useSearchParams } from "react-router";
 import { useCart } from "../store/cart";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@clerk/react";
+import { apiFetch } from "../lib/api";
 import { useEffect } from "react";
 import { CheckCircle2Icon, PackageIcon } from "lucide-react";
 
@@ -10,12 +12,26 @@ function CheckoutReturnPage() {
   const [params] = useSearchParams();
   const checkoutId = params.get("checkout_id");
 
-  const queryClient = useQueryClient();
+  const { getToken, userId } = useAuth();
+  const { data, error } = useQuery({
+    queryKey: ["orders"],
+    queryFn: () => apiFetch("/api/orders", { getToken }),
+    enabled: Boolean(checkoutId),
+    refetchInterval: query => query.state.data?.orders.some(order =>
+      order.polarCheckoutId === checkoutId && order.userId === userId) ? false : 3000,
+  });
+  const paid = data?.orders.some(order => order.polarCheckoutId === checkoutId && order.userId === userId);
 
   useEffect(() => {
-    clearCart();
-    queryClient.invalidateQueries({ queryKey: ["orders"] });
-  }, [queryClient, clearCart]);
+    if (!paid) return;
+    if (sessionStorage.getItem('cartcall-checkout') === JSON.stringify(useCart.getState().items)) clearCart();
+    sessionStorage.removeItem('cartcall-checkout');
+  }, [paid, clearCart]);
+
+  if (!paid) return <div className="text-center">
+    <p>{error || !checkoutId ? "Unable to verify payment." : "Waiting for payment confirmation…"}</p>
+    <Link className="link" to="/orders">View orders</Link>
+  </div>;
 
   return (
     <div className="mx-auto max-w-lg text-center">

@@ -50,6 +50,7 @@ export default function useCartPage() {
     });
 
     if (res?.checkoutUrl) {
+      sessionStorage.setItem('cartcall-checkout', JSON.stringify(items));
       window.location.href = res.checkoutUrl;
       return;
     }

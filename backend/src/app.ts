@@ -5,6 +5,7 @@ import { adminRouter } from './controllers/adminController.js'
 import { prepareOrders } from './orders.js'
 import { createCheckout } from './controllers/checkoutController.js'
 import { polarWebhookHandler } from './webhooks/polar.js'
+import { orderRouter } from './controllers/orderController.js'
 import express, { type ErrorRequestHandler } from 'express'
 import type { Db } from 'mongodb'
 import { ZodError } from 'zod'
@@ -40,6 +41,7 @@ export async function createApp(db: Db, auth = authenticate(db)) {
   })
   app.use('/api', auth)
   await prepareOrders(db)
+  app.use('/api/orders', orderRouter(db))
   app.post('/api/checkout', createCheckout(db))
   app.use('/api/admin', adminRouter(db))
   app.get('/api/me', (_req, res) => res.json({ user: res.locals.user }))

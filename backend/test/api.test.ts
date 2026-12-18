@@ -163,3 +163,14 @@ test('checkout uses database prices and concurrent signed deliveries fulfill exa
   assert.equal(await orders.countDocuments({ status: 'paid' }), 1)
   assert.equal((await orders.findOne({ status: 'paid' }))?.expiresAt, undefined)
 })
+
+test('order visibility is scoped to the owner and staff', async () => {
+  const { orders } = await (await api('/orders')).json()
+  assert.equal(orders[0].previewItems[0].quantity, 2)
+  const path = '/orders/' + orders[0].id
+  const detail = await (await api(path)).json()
+  assert.equal(detail.items[0].product.slug, 'pulse-speaker')
+  assert.equal((await api(path, 'GET', undefined, 'customer', 'bob')).status, 404)
+  assert.equal((await api(path, 'GET', undefined, 'support', 'staff')).status, 200)
+  assert.equal((await api('/orders/invalid')).status, 404)
+})

@@ -5,6 +5,7 @@
   "engines": { "node": ">=22.13" },
   "scripts": {
     "dev": "vite frontend",
+    "seed": "tsx backend/src/seed.ts",
     "server": "tsx watch backend/src/index.ts",
     "build": "tsc -p backend && vite build frontend",
     "start": "node backend/dist/index.js",

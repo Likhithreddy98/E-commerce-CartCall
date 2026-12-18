@@ -99,3 +99,14 @@ test('only administrators receive a signed ImageKit upload', async () => {
   assert.ok(auth.signature && auth.token && auth.expire)
   assert.equal(JSON.stringify(auth).includes('private_test_only'), false)
 })
+
+test('checkout rejects malformed, inactive and duplicate items', async () => {
+  const checkout = (items: unknown[]) => api('/checkout', 'POST', { items })
+  assert.equal((await checkout([])).status, 400)
+  for (const slug of ['nova-watch', 'pulse-speaker']) {
+    const row = await client.db().collection('products').findOne({ slug })
+    const item = { productId: row!._id.toHexString(), quantity: 1 }
+    assert.equal((await checkout(slug === 'nova-watch' ? [item] : [item, item])).status, 400)
+  }
+  assert.equal(await client.db().collection('orders').countDocuments(), 0)
+})

@@ -2,6 +2,8 @@ import { catalog } from './catalog.js'
 import { authenticate } from './auth.js'
 import { clerkWebhookHandler } from './webhooks/clerk.js'
 import { adminRouter } from './controllers/adminController.js'
+import { prepareOrders } from './orders.js'
+import { createCheckout } from './controllers/checkoutController.js'
 import express, { type ErrorRequestHandler } from 'express'
 import type { Db } from 'mongodb'
 import { ZodError } from 'zod'
@@ -35,6 +37,8 @@ export async function createApp(db: Db, auth = authenticate(db)) {
     res.json({ status: 'ok' })
   })
   app.use('/api', auth)
+  await prepareOrders(db)
+  app.post('/api/checkout', createCheckout(db))
   app.use('/api/admin', adminRouter(db))
   app.get('/api/me', (_req, res) => res.json({ user: res.locals.user }))
   app.use((_req, res) => res.status(404).json({ error: 'Route not found' }))

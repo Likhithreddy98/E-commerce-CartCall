@@ -13,9 +13,12 @@ import { PageError } from "../components/PageError";
 import { IK_PRESETS, imageKitOptimizedUrl } from "../lib/imagekitUrl";
 import { Link } from "react-router";
 import { formatPrice } from "../utils/format";
+import { Show, SignInButton } from "@clerk/react";
 
 function CartPage() {
   const {
+    checkout,
+    checkoutLoading,
     items,
     lines,
     productsError,
@@ -129,7 +132,31 @@ function CartPage() {
               </span>
             </div>
 
+            <Show when="signed-in">
+              <button
+                type="button"
+                onClick={checkout}
+                disabled={checkoutLoading}
+                aria-busy={checkoutLoading}
+                className="btn btn-primary mt-6 w-full gap-2"
+              >
+                {checkoutLoading ? (
+                  <span className="loading loading-spinner loading-sm" aria-hidden />
+                ) : (
+                  <ShoppingCartIcon className="size-4" aria-hidden />
+                )}
+                {checkoutLoading ? "Opening checkout…" : "Checkout securely"}
+              </button>
+            </Show>
 
+            <Show when="signed-out">
+              <SignInButton mode="modal">
+                <button type="button" className="btn btn-outline btn-primary mt-6 w-full gap-2">
+                  <LogInIcon className="size-4" aria-hidden />
+                  Sign in to checkout
+                </button>
+              </SignInButton>
+            </Show>
 
             <p className="mt-4 flex items-start gap-2 text-xs text-base-content/60">
               <HeadphonesIcon className="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden />

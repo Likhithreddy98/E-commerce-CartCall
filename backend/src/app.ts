@@ -4,6 +4,7 @@ import { clerkWebhookHandler } from './webhooks/clerk.js'
 import { adminRouter } from './controllers/adminController.js'
 import { prepareOrders } from './orders.js'
 import { createCheckout } from './controllers/checkoutController.js'
+import { polarWebhookHandler } from './webhooks/polar.js'
 import express, { type ErrorRequestHandler } from 'express'
 import type { Db } from 'mongodb'
 import { ZodError } from 'zod'
@@ -30,6 +31,7 @@ export async function createApp(db: Db, auth = authenticate(db)) {
   app.disable('x-powered-by')
   await db.collection('users').createIndex({ clerkUserId: 1 }, { unique: true })
   app.post('/webhooks/clerk', express.raw({ type: 'application/json' }), clerkWebhookHandler(db))
+  app.post('/webhooks/polar', express.raw({ type: 'application/json' }), polarWebhookHandler(db))
   app.use(express.json({ limit: '100kb' }))
   app.use('/api/products', await catalog(db))
   app.get('/health', async (_req, res) => {

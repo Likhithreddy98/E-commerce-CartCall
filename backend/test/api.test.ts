@@ -110,3 +110,56 @@ test('checkout rejects malformed, inactive and duplicate items', async () => {
   }
   assert.equal(await client.db().collection('orders').countDocuments(), 0)
 })
+
+import { Webhook } from 'standardwebhooks'
+import { createServer } from 'node:http'
+
+test('checkout uses database prices and concurrent signed deliveries fulfill exactly once', async () => {
+  let checkout: any
+  const polar = createServer(async (req, res) => {
+    let body = ''
+    for await (const chunk of req) body += chunk
+    checkout = JSON.parse(body)
+    res.end(JSON.stringify({ id: 'checkout1', url: 'https://example.com/pay' }))
+  })
+  polar.listen(0, '127.0.0.1')
+  await once(polar, 'listening')
+  const address = polar.address()
+  assert(address && typeof address === 'object')
+  const secret = 'webhook-test'
+  Object.assign(process.env, {
+    POLAR_WEBHOOK_SECRET: secret, POLAR_CHECKOUT_PRODUCT_ID: 'store',
+    POLAR_API_BASE: 'http://127.0.0.1:' + address.port, POLAR_ACCESS_TOKEN: 'test',
+    FRONTEND_URL: 'http://localhost:5173'
+  })
+  try {
+    const product = await client.db().collection('products').findOne({ slug: 'pulse-speaker' })
+    const items = [{ productId: product!._id.toString(), quantity: 2, priceCents: 1 }]
+    assert.equal((await api('/checkout', 'POST', { items })).status, 200)
+    assert.equal(checkout.prices.store[0].price_amount, 17800)
+  } finally {
+    polar.close()
+  }
+  const signer = new Webhook(Buffer.from(secret).toString('base64'))
+  function deliver(amount: number, valid = true) {
+    const data = { id: 'payment1', checkout_id: 'checkout1', currency: 'usd',
+      subtotal_amount: amount, metadata: checkout.metadata }
+    const body = JSON.stringify({ type: 'order.paid', data })
+    const date = new Date()
+    return fetch(base + '/webhooks/polar', {
+      method: 'POST', body, headers: {
+        'content-type': 'application/json', 'webhook-id': 'evt1',
+        'webhook-timestamp': String(Math.floor(date.getTime() / 1000)),
+        'webhook-signature': valid ? signer.sign('evt1', date, body) : 'invalid'
+      }
+    })
+  }
+  assert.equal((await deliver(17800, false)).status, 400)
+  assert.equal((await deliver(100)).status, 409)
+  const replies = await Promise.all([deliver(17800), deliver(17800)])
+  const results = await Promise.all(replies.map(response => response.json()))
+  assert.deepEqual(results.map(r => r.duplicate).sort(), [false, true])
+  const orders = client.db().collection('orders')
+  assert.equal(await orders.countDocuments({ status: 'paid' }), 1)
+  assert.equal((await orders.findOne({ status: 'paid' }))?.expiresAt, undefined)
+})

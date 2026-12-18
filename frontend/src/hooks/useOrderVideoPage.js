@@ -3,14 +3,14 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import { apiFetch } from "../lib/api";
-import { StreamVideoClient } from "@stream-io/video-react-sdk";
+import { CallingState, StreamVideoClient } from "@stream-io/video-react-sdk";
+import { openSupportSession } from "../lib/supportSession";
 
 function useOrderVideoPage() {
   const { id } = useParams();
   const { getToken, isSignedIn } = useAuth();
 
-  const [client, setClient] = useState(null);
-  const [call, setCall] = useState(null);
+  const [connection, setConnection] = useState(null);
   const [error, setError] = useState(null);
 
   const {
@@ -24,47 +24,54 @@ function useOrderVideoPage() {
   });
 
   const order = data?.order;
+  const orderId = order?.id;
   const paid = order?.status === "paid";
 
   useEffect(() => {
-    if (!paid || !id || !isSignedIn) return undefined;
+    if (!paid || !orderId || !isSignedIn) return undefined;
 
     let cancelled = false;
     let videoClient;
     let activeCall;
+    setConnection(null);
+    setError(null);
+
+    async function disconnect() {
+      const client = videoClient;
+      videoClient = undefined;
+      if (!client) return;
+      if (activeCall && activeCall.state.callingState !== CallingState.LEFT) {
+        await activeCall.leave().catch(() => {});
+      }
+      await client.disconnectUser().catch(() => {});
+    }
 
     async function connectOrderVideo() {
-      const token = await apiFetch(`/api/orders/${id}/stream-channel`, { getToken, method: "POST" });
-
+      const session = await openSupportSession(orderId, getToken);
       if (cancelled) return;
-      videoClient = new StreamVideoClient({
-        apiKey: token.apiKey,
-        user: { id: token.userId, name: token.name },
-        token: token.token,
-      });
+      videoClient = new StreamVideoClient(session.apiKey);
+      await videoClient.connectUser(session.user, session.tokenProvider);
+      if (cancelled) return;
 
-      activeCall = videoClient.call("default", `order-${id}`);
+      activeCall = videoClient.call("default", `order-${orderId}`);
       await activeCall.join({ create: true });
-      if (cancelled) {
-        await activeCall.leave();
-        return;
-      }
-      setClient(videoClient);
-      setCall(activeCall);
+      if (!cancelled) setConnection({ orderId, client: videoClient, call: activeCall });
     }
 
     connectOrderVideo().catch((e) => {
+      if (cancelled) return;
+      void disconnect();
       setError(e instanceof Error ? e.message : "Video failed to start");
     });
 
     // clean-up
     return () => {
       cancelled = true;
-      activeCall?.leave().catch(() => {});
-      videoClient?.disconnectUser().catch(() => {});
+      void disconnect();
     };
-  }, [paid, id, getToken, isSignedIn]);
+  }, [paid, orderId, getToken, isSignedIn]);
 
+  const { client, call } = connection && connection.orderId === orderId ? connection : {};
   return {
     id,
     order,

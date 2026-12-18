@@ -1,4 +1,4 @@
-import { useAuth } from "@clerk/react";
+import { useAuth } from "../lib/session";
 
 import { useCart } from "../store/cart";
 import { useQuery } from "@tanstack/react-query";
@@ -44,17 +44,16 @@ export default function useCartPage() {
 
     try {
       const res = await apiFetch("/api/checkout", {
-      getToken,
-      method: "POST",
-      body,
-    });
+        getToken,
+        method: "POST",
+        body,
+      });
 
-    if (res?.checkoutUrl) {
-      sessionStorage.setItem('cartcall-checkout', JSON.stringify(items));
-      window.location.href = res.checkoutUrl;
-      return;
-    }
-
+      if (res?.checkoutUrl) {
+        sessionStorage.setItem("cartcall-checkout", JSON.stringify(items));
+        window.location.href = res.checkoutUrl;
+        return;
+      }
     } catch (error) {
       window.alert(error.message);
     } finally {

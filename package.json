@@ -34,7 +34,7 @@
     "stream-chat": "9.41.0",
     "stream-chat-react": "13.14.3",
     "@stream-io/video-react-sdk": "1.35.1",
-    "@sentry/node": "10.48.0",
+    "@sentry/node-core": "10.48.0",
     "@sentry/react": "10.50.0"
   },
   "devDependencies": {

@@ -11,6 +11,7 @@ export function useOrderChatPage() {
   const { paid } = useOutletContext();
 
   const [client, setClient] = useState(null);
+  const [invited, setInvited] = useState(false);
   const [error, setError] = useState(null);
 
   const { data: meData } = useQuery({
@@ -32,7 +33,10 @@ export function useOrderChatPage() {
     let chatClient;
 
     async function connectOrderChat() {
-      const token = await apiFetch(`/api/orders/${id}/stream-channel`, { method: "POST", getToken });
+      const token = await apiFetch(`/api/orders/${id}/stream-channel`, {
+        method: "POST",
+        getToken,
+      });
       if (cancelled) return;
 
       chatClient = new StreamChat(token.apiKey);
@@ -41,7 +45,11 @@ export function useOrderChatPage() {
 
       const channel = chatClient.channel("messaging", `order-${id}`);
 
+      channel.on("message.new", (event) => {
+        if (event.message?.custom?.video_invite) setInvited(true);
+      });
       await channel.watch();
+      setInvited(channel.state.messages.some((message) => message.custom?.video_invite));
       if (!cancelled) setClient(chatClient);
     }
 
@@ -60,5 +68,5 @@ export function useOrderChatPage() {
   const channel = client && id ? client.channel("messaging", `order-${id}`) : null;
   const canInvite = role === "support" || role === "admin";
 
-  return { paid, client, error, channel, canInvite, inviteMutation };
+  return { invited, paid, client, error, channel, canInvite, inviteMutation };
 }

@@ -13,7 +13,7 @@ import { PageError } from "../components/PageError";
 import { IK_PRESETS, imageKitOptimizedUrl } from "../lib/imagekitUrl";
 import { Link } from "react-router";
 import { formatPrice } from "../utils/format";
-import { Show, SignInButton } from "@clerk/react";
+import { Show, SignInButton } from "../lib/session";
 
 function CartPage() {
   const {
@@ -136,7 +136,7 @@ function CartPage() {
               <button
                 type="button"
                 onClick={checkout}
-                disabled={checkoutLoading}
+                disabled={checkoutLoading || lines.some(({ product }) => !product)}
                 aria-busy={checkoutLoading}
                 className="btn btn-primary mt-6 w-full gap-2"
               >

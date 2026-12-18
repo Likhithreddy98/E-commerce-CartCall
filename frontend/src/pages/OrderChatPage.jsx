@@ -15,7 +15,7 @@ import {
 import "stream-chat-react/dist/css/v2/index.css";
 
 function OrderChatPage() {
-  const { paid, client, error, channel, canInvite, inviteMutation } = useOrderChatPage();
+  const { invited, paid, client, error, channel, canInvite, inviteMutation } = useOrderChatPage();
 
   if (!paid) {
     return <p className="text-base-content/60">Complete payment to open support chat.</p>;
@@ -44,7 +44,7 @@ function OrderChatPage() {
               when needed; both sides use the same Join button.
             </p>
 
-            {channel.state.messages.some(message => message.custom?.video_invite) && (
+            {invited && (
               <Link className="btn btn-primary mt-3" to="../call" relative="path">Join video call</Link>
             )}
             {canInvite ? (

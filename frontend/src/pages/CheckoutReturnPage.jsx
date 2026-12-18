@@ -17,21 +17,35 @@ function CheckoutReturnPage() {
     queryKey: ["orders"],
     queryFn: () => apiFetch("/api/orders", { getToken }),
     enabled: Boolean(checkoutId),
-    refetchInterval: query => query.state.data?.orders.some(order =>
-      order.polarCheckoutId === checkoutId && order.userId === userId) ? false : 3000,
+    refetchInterval: (query) =>
+      query.state.data?.orders.some(
+        (order) => order.polarCheckoutId === checkoutId && order.userId === userId,
+      )
+        ? false
+        : 3000,
   });
-  const paid = data?.orders.some(order => order.polarCheckoutId === checkoutId && order.userId === userId);
+  const paid = data?.orders.some(
+    (order) => order.polarCheckoutId === checkoutId && order.userId === userId,
+  );
 
   useEffect(() => {
     if (!paid) return;
-    if (sessionStorage.getItem('cartcall-checkout') === JSON.stringify(useCart.getState().items)) clearCart();
-    sessionStorage.removeItem('cartcall-checkout');
+    if (sessionStorage.getItem("cartcall-checkout") === JSON.stringify(useCart.getState().items))
+      clearCart();
+    sessionStorage.removeItem("cartcall-checkout");
   }, [paid, clearCart]);
 
-  if (!paid) return <div className="text-center">
-    <p>{error || !checkoutId ? "Unable to verify payment." : "Waiting for payment confirmation…"}</p>
-    <Link className="link" to="/orders">View orders</Link>
-  </div>;
+  if (!paid)
+    return (
+      <div className="text-center">
+        <p>
+          {error || !checkoutId ? "Unable to verify payment." : "Waiting for payment confirmation…"}
+        </p>
+        <Link className="link" to="/orders">
+          View orders
+        </Link>
+      </div>
+    );
 
   return (
     <div className="mx-auto max-w-lg text-center">

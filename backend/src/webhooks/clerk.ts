@@ -39,10 +39,13 @@ export function clerkWebhookHandler(db: Db): RequestHandler {
 
         const role = parseRole(u.public_metadata?.role);
 
-
-        await users.updateOne({ clerkUserId: u.id }, {
-          $set: { email: email ?? "", displayName, role, updatedAt: new Date() }
-        }, { upsert: true });
+        await users.updateOne(
+          { clerkUserId: u.id },
+          {
+            $set: { email: email ?? "", displayName, role, updatedAt: new Date() },
+          },
+          { upsert: true },
+        );
       }
       if (evt.type === "user.deleted" && evt.data.id) {
         await users.deleteOne({ clerkUserId: evt.data.id });

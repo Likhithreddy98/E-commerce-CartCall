@@ -3,7 +3,8 @@ import { before, after, test } from "node:test";
 import { once } from "node:events";
 import type { Server } from "node:http";
 import { MongoMemoryServer } from "mongodb-memory-server-core";
-import { MongoClient } from "mongodb";
+import type { MongoClient } from "mongodb";
+import { createMongoClient } from "../src/db/client.js";
 import { createApp } from "../src/app.js";
 import { seed } from "../src/catalog.js";
 import { Webhook } from "standardwebhooks";
@@ -17,7 +18,7 @@ let base: string;
 
 before(async () => {
   mongo = await MongoMemoryServer.create();
-  client = await MongoClient.connect(mongo.getUri());
+  client = await createMongoClient(mongo.getUri()).connect();
   const app = await createApp(client.db(), (req, res, next) => {
     const identity = req.get("x-test-user");
     if (!identity) return void res.status(401).json({ error: "Unauthorized" });
@@ -158,6 +159,33 @@ test("checkout rejects malformed, inactive and duplicate items", async () => {
   assert.equal(await client.db().collection("orders").countDocuments(), 0);
 });
 
+test("failed payment setup leaves no pending MongoDB order", async () => {
+  const polar = createServer((_req, res) => res.writeHead(503).end());
+  polar.listen(0, "127.0.0.1");
+  await once(polar, "listening");
+  const address = polar.address();
+  assert(address && typeof address === "object");
+  Object.assign(process.env, {
+    POLAR_WEBHOOK_SECRET: "test",
+    POLAR_CHECKOUT_PRODUCT_ID: "store",
+    POLAR_API_BASE: "http://127.0.0.1:" + address.port,
+    POLAR_ACCESS_TOKEN: "test",
+    FRONTEND_URL: "http://localhost:5173",
+  });
+  try {
+    const product = await client.db().collection("products").findOne({ slug: "pulse-speaker" });
+    const items = [{ productId: product!._id.toString(), quantity: 1 }];
+    const response = await api("/checkout", "POST", { items }, "customer", "failed-buyer");
+    assert.equal(response.status, 500);
+    assert.equal(
+      await client.db().collection("orders").countDocuments({ userId: "failed-buyer" }),
+      0,
+    );
+  } finally {
+    polar.close();
+  }
+});
+
 test("checkout uses database prices and concurrent signed deliveries fulfill exactly once", async () => {
   let checkout: any;
   const polar = createServer(async (req, res) => {
@@ -183,6 +211,16 @@ test("checkout uses database prices and concurrent signed deliveries fulfill exa
     const items = [{ productId: product!._id.toString(), quantity: 2, priceCents: 1 }];
     assert.equal((await api("/checkout", "POST", { items })).status, 200);
     assert.equal(checkout.prices.store[0].price_amount, 17800);
+    const pending = await client
+      .db()
+      .collection("orders")
+      .findOne({ polarCheckoutId: "checkout1" });
+    assert.equal(pending?.status, "pending");
+    assert.equal(pending?._id.toHexString(), checkout.metadata.checkout_session_id);
+    assert.ok(pending?.expiresAt instanceof Date);
+    const path = "/orders/" + pending._id;
+    assert.equal((await api(path + "/stream-channel", "POST")).status, 404);
+    assert.equal((await api(path + "/video-invite", "POST", {}, "support", "staff")).status, 404);
   } finally {
     polar.close();
   }
@@ -256,6 +294,48 @@ test("support channel is limited to paid order participants", async () => {
   const path = "/orders/" + order!._id + "/stream-channel";
   assert.equal((await api(path, "POST", {}, "customer", "bob")).status, 404);
   assert.equal((await api(path, "POST")).status, 503);
+});
+
+test("chat and video renewal recheck access to the specific paid order", async (t) => {
+  const orders = client.db().collection("orders");
+  const { insertedId } = await orders.insertOne({ userId: "chat-buyer", status: "paid" });
+  const path = "/orders/" + insertedId + "/stream-channel";
+  const channelIds: string[] = [];
+  const signer = new StreamChat("local", "test-only-secret");
+  t.mock.method(StreamChat, "getInstance", () => ({
+    async upsertUser() {},
+    channel(type: string, id: string) {
+      assert.equal(type, "messaging");
+      channelIds.push(id);
+      return { async create() {}, async addMembers() {} };
+    },
+    createToken: signer.createToken.bind(signer),
+  }));
+  process.env.STREAM_API_KEY = "local";
+  process.env.STREAM_API_SECRET = "test-only-secret";
+  try {
+    for (const [role, id] of [
+      ["customer", "chat-buyer"],
+      ["support", "staff"],
+      ["admin", "admin"],
+    ]) {
+      const response = await api(path, "POST", {}, role, id);
+      assert.equal(response.status, 200);
+      const session = await response.json();
+      const claims = JSON.parse(Buffer.from(session.token.split(".")[1], "base64url").toString());
+      assert.equal(claims.user_id, "clerk_" + id);
+      assert.equal(claims.user_id, session.userId);
+      assert.ok(claims.exp > Date.now() / 1000);
+    }
+    assert.equal((await api(path, "POST", {}, "customer", "other")).status, 404);
+    await orders.updateOne({ _id: insertedId }, { $set: { status: "pending" } });
+    assert.equal((await api(path, "POST", {}, "customer", "chat-buyer")).status, 404);
+    assert.deepEqual(channelIds, Array(3).fill("order-" + insertedId));
+  } finally {
+    delete process.env.STREAM_API_KEY;
+    delete process.env.STREAM_API_SECRET;
+    await orders.deleteOne({ _id: insertedId });
+  }
 });
 
 test("customers cannot send video invites even on their own order", async () => {

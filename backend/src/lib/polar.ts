@@ -34,6 +34,15 @@ export async function polarCreateCheckout(env: Env, body: CheckoutCreateBody) {
     throw new Error(`Polar checkout failed: ${res.status}`);
   }
 
-  const data = (await res.json()) as { id: string; url: string };
+  const data = await res.json();
+  if (
+    !data ||
+    typeof data.id !== "string" ||
+    !data.id ||
+    typeof data.url !== "string" ||
+    !data.url.startsWith("https://")
+  ) {
+    throw new Error("Invalid Polar checkout response");
+  }
   return { id: data.id, url: data.url };
 }

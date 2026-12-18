@@ -70,7 +70,7 @@ function OrdersPage() {
                     <div className="flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-mono text-xs text-base-content/55 sm:text-sm">
-                          {o.id.slice(0, 8)}…
+                          #{o.id.slice(-8)}
                         </span>
 
                         <span

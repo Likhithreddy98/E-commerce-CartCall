@@ -48,15 +48,7 @@ export function createCheckout(db: Db): RequestHandler {
     }
     const orders = db.collection<Order>("orders");
     const userId = res.locals.user.clerkUserId;
-    const { insertedId } = await orders.insertOne({
-      userId,
-      status: "pending",
-      items: lines,
-      totalCents,
-      currency: "usd",
-      createdAt: new Date(),
-      expiresAt: new Date(Date.now() + 30 * 86400000),
-    });
+    const orderId = new ObjectId();
     const checkout = await polarCreateCheckout(
       { POLAR_ACCESS_TOKEN, POLAR_API_BASE },
       {
@@ -67,10 +59,21 @@ export function createCheckout(db: Db): RequestHandler {
         success_url: FRONTEND_URL + "/checkout/return?checkout_id={CHECKOUT_ID}",
         return_url: FRONTEND_URL + "/cart",
         external_customer_id: userId,
-        metadata: { checkout_session_id: insertedId.toHexString() },
+        metadata: { checkout_session_id: orderId.toHexString() },
       },
     );
-    await orders.updateOne({ _id: insertedId }, { $set: { polarCheckoutId: checkout.id } });
+    // Save a complete checkout in one write before the buyer receives the payment link.
+    await orders.insertOne({
+      _id: orderId,
+      userId,
+      status: "pending",
+      polarCheckoutId: checkout.id,
+      items: lines,
+      totalCents,
+      currency: "usd",
+      createdAt: new Date(),
+      expiresAt: new Date(Date.now() + 30 * 86400000),
+    });
     res.json({ checkoutUrl: checkout.url });
   };
 }

@@ -1,10 +1,8 @@
 import "./instrument.js";
-import { MongoClient } from "mongodb";
+import { createMongoClient } from "./db/client.js";
 import { createApp } from "./app.js";
 
-const uri = process.env.MONGODB_URI;
-if (!uri) throw new Error("Set MONGODB_URI in backend/.env");
-const client = new MongoClient(uri, { serverSelectionTimeoutMS: 5000 });
+const client = createMongoClient();
 await client.connect();
 const app = await createApp(client.db());
 const port = Number(process.env.PORT ?? 3001);

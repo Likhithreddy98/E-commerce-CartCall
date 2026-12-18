@@ -45,7 +45,7 @@ function OrderDetailPage() {
               </p>
 
               <h1 className="mt-1 font-mono text-2xl font-bold tracking-tight text-base-content sm:text-3xl">
-                #{order.id.slice(0, 8)}
+                #{order.id.slice(-8)}
               </h1>
 
               <p className="mt-2 text-sm text-base-content/70">

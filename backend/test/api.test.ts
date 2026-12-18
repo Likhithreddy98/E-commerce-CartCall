@@ -33,3 +33,19 @@ test('health pings MongoDB and unknown endpoints return 404', async () => {
   assert.deepEqual(await response.json(), { status: 'ok' })
   assert.equal((await fetch(base + '/api/missing')).status, 404)
 })
+
+import { seed } from '../src/catalog.js'
+
+test('catalog only shows active products and preserves edits on reseed', async () => {
+  const db = client.db()
+  await seed(db)
+  const products = db.collection('products')
+  await products.updateOne({ slug: 'field-watch' }, { $set: { active: false } })
+  await seed(db)
+  assert.equal(await products.countDocuments(), 6)
+  const url = base + '/api/products'
+  assert.equal((await (await fetch(url)).json()).length, 5)
+  assert.equal((await fetch(url + '/field-watch')).status, 404)
+  assert.equal((await fetch(url + '?category=a&category=b')).status, 400)
+  assert.equal((await (await fetch(url + '?category=Audio')).json()).length, 2)
+})

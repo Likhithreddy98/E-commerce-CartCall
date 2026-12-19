@@ -6,6 +6,8 @@ import { MongoMemoryServer } from "mongodb-memory-server-core";
 import type { MongoClient } from "mongodb";
 import { createMongoClient } from "../src/db/client.js";
 import { createApp } from "../src/app.js";
+import { resolveAccount } from "../src/auth.js";
+import type { User as ClerkUser } from "@clerk/backend";
 import { seed } from "../src/catalog.js";
 import { CATALOG } from "../src/samples.js";
 import { Webhook } from "standardwebhooks";
@@ -111,6 +113,60 @@ test("signed Clerk events synchronize roles without duplicating user records", a
   assert.equal((await users.findOne({ clerkUserId: "user_test" }))?.role, "support");
   await send("user.deleted", "support");
   assert.equal(await users.countDocuments(), 0);
+});
+
+test("signed-in users missing a webhook get a single account on first access", async () => {
+  const db = client.db();
+  const id = "user_first_visit";
+  const users = db.collection("users");
+  const profile = {
+    id,
+    firstName: "Sam",
+    lastName: "Lee",
+    primaryEmailAddress: { emailAddress: "sam@example.com" },
+    publicMetadata: {},
+    unsafeMetadata: { role: "admin" },
+  } as unknown as ClerkUser;
+  try {
+    const results = await Promise.all(
+      Array.from({ length: 5 }, () => resolveAccount(db, id, async () => profile)),
+    );
+    assert.equal(await users.countDocuments({ clerkUserId: id }), 1);
+    for (const account of results) {
+      assert.equal(account?.displayName, "Sam Lee");
+      assert.equal(account?.email, "sam@example.com");
+      assert.equal(account?.role, "customer");
+      assert.equal(account?._id.toString(), results[0]?._id.toString());
+    }
+    const cached = await resolveAccount(db, id, async () => assert.fail("unexpected Clerk lookup"));
+    assert.equal(cached?.clerkUserId, id);
+  } finally {
+    await users.deleteOne({ clerkUserId: id });
+  }
+});
+
+test("account recovery respects concurrent webhook updates and rejects missing profiles", async () => {
+  const db = client.db();
+  const users = db.collection("users");
+  const id = "user_recovery";
+  const filter = { clerkUserId: id };
+  try {
+    assert.equal(await resolveAccount(db, id, async () => {
+      throw Object.assign(new Error("deleted"), { status: 404 });
+    }), null);
+    await assert.rejects(resolveAccount(db, id, async () => {
+      throw new Error("offline");
+    }), /Unable to verify/);
+    assert.equal(await users.countDocuments(filter), 0);
+    const account = await resolveAccount(db, id, async () => {
+      await users.insertOne({ ...filter, role: "customer", displayName: "Updated" });
+      return { id, emailAddresses: [], publicMetadata: { role: "admin" } } as unknown as ClerkUser;
+    });
+    assert.equal(account?.role, "customer");
+    assert.equal(account?.displayName, "Updated");
+  } finally {
+    await users.deleteOne(filter);
+  }
 });
 
 function api(path: string, method = "GET", body?: unknown, role = "customer", user = "alice") {

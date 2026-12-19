@@ -99,11 +99,19 @@ The automated tests use a temporary MongoDB instance. The first run may download
 
 ## 6. Screenshots and demonstration
 
-[Watch the walkthrough on Google Drive](https://drive.google.com/file/d/12-K_lFh7QpapI03mcWuVjKVtBGq8fkRL/view?usp=sharing) or select either screenshot for a larger view.
+[Watch the walkthrough on Google Drive](https://drive.google.com/file/d/12-K_lFh7QpapI03mcWuVjKVtBGq8fkRL/view?usp=sharing) or select any screenshot to open it at full size.
 
 | Browse by category | Review the cart |
 | --- | --- |
 | [![Audio products filtered by category](docs/catalog.png)](docs/catalog.png) | [![Two units of the same product with the updated subtotal](docs/cart.png)](docs/cart.png) |
+
+| Polar Sandbox checkout | Paid order details |
+| --- | --- |
+| [![Checkout showing the subtotal, taxes and payment options](docs/checkout.png)](docs/checkout.png) | [![Paid order showing the laptops purchased, quantities and Support chat tab](docs/order-details.png)](docs/order-details.png) |
+
+| Support chat and video invitations | Admin dashboard |
+| --- | --- |
+| [![Order conversation with buttons to send a video invitation and join the call](docs/support-chat.png)](docs/support-chat.png) | [![Admin product list with prices, availability and controls to add, edit or delete products](docs/admin-products.png)](docs/admin-products.png) |
 
 To try the support workflow, open the same paid order in two browser profiles. Sign in as the customer in one and as a support agent in the other. Send a message, invite the customer to a call and allow camera and microphone access.
 

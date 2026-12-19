@@ -145,6 +145,35 @@ test("signed-in users missing a webhook get a single account on first access", a
   }
 });
 
+test("profile reads recover missed promotions and staff requests enforce revocations", async () => {
+  const db = client.db();
+  const users = db.collection("users");
+  const id = "user_role_refresh";
+  const filter = { clerkUserId: id };
+  const profile = (role: string) => async () =>
+    ({ id, publicMetadata: { role } }) as unknown as ClerkUser;
+  await users.insertOne({ ...filter, role: "customer", updatedAt: new Date() });
+  try {
+    const promoted = await resolveAccount(db, id, profile("admin"), true);
+    assert.equal(promoted?.role, "admin");
+    assert.equal((await users.findOne(filter))?.role, "admin");
+    await assert.rejects(resolveAccount(db, id, async () => {
+      throw new Error("unreachable");
+    }), /Unable to verify/);
+    const revoked = await resolveAccount(db, id, profile("customer"));
+    assert.equal(revoked?.role, "customer");
+    assert.equal((await users.findOne(filter))?.role, "customer");
+    const stale = await resolveAccount(db, id, async () => {
+      await users.updateOne(filter, { $set: { role: "support", updatedAt: new Date() } });
+      return profile("admin")();
+    }, true);
+    assert.equal(stale, null);
+    assert.equal((await users.findOne(filter))?.role, "support");
+  } finally {
+    await users.deleteOne(filter);
+  }
+});
+
 test("account recovery respects concurrent webhook updates and rejects missing profiles", async () => {
   const db = client.db();
   const users = db.collection("users");

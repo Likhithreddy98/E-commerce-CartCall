@@ -12,11 +12,13 @@ export async function resolveAccount(
   db: Db,
   userId: string,
   loadProfile = getClerkProfile,
+  refreshRole = false,
 ) {
   const users = db.collection<User>("users");
   const filter = { clerkUserId: userId };
   const existing = await users.findOne(filter);
-  if (existing) return existing;
+  // Refresh on profile reads and recheck staff privileges even if a webhook was missed.
+  if (existing?.role === "customer" && !refreshRole) return existing;
 
   // A verified session can arrive before the creation webhook, or predate its setup.
   const profile = await loadProfile(userId).catch((error) => {
@@ -27,6 +29,16 @@ export async function resolveAccount(
     return null;
   }
   const role = parseRole(profile.publicMetadata?.role);
+  if (existing) {
+    if (existing.role === role) return existing;
+    // Do not overwrite a newer webhook or recreate a deleted account.
+    const updated = await users.findOneAndUpdate(
+      { ...filter, _id: existing._id, role: existing.role, updatedAt: existing.updatedAt },
+      { $set: { role, updatedAt: new Date() } },
+      { returnDocument: "after" },
+    );
+    return updated ?? users.findOne({ ...filter, _id: existing._id, role });
+  }
   const account: User = {
     clerkUserId: userId,
     email: profile.primaryEmailAddress?.emailAddress ?? profile.emailAddresses[0]?.emailAddress ?? "",
@@ -58,7 +70,8 @@ export function authenticate(db: Db): RequestHandler {
       try {
         const { userId } = getAuth(req);
         if (!userId) return void res.status(401).json({ error: "Please sign in" });
-        const user = await resolveAccount(db, userId);
+        const refreshRole = req.path === "/me" || req.path.startsWith("/admin/");
+        const user = await resolveAccount(db, userId, getClerkProfile, refreshRole);
         if (!user) return void res.status(403).json({ error: "Account unavailable" });
         res.locals.user = user;
         next();

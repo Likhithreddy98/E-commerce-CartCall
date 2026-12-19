@@ -1,74 +1,169 @@
+![CartCall MERN e-commerce website with real-time chat and video calling](docs/CartCall-MERN.png)
+
 # CartCall
 
-CartCall is a MERN store with support built into each paid order. A customer can open a purchase, explain an issue in chat and join a video call to show the product to a support agent.
+## 1. Project name and description
 
-![CartCall audio catalog](docs/catalog.png)
+**CartCall is an e-commerce website where customers can shop online and get real-time support through chat and video calls.** Customers can open a paid order, share a photo of a product and join a video call with a support agent who can see the same order details.
 
-## What you can do
+**[Watch the CartCall demo on Google Drive](https://drive.google.com/file/d/12-K_lFh7QpapI03mcWuVjKVtBGq8fkRL/view?usp=sharing)** | [GitHub repository](https://github.com/Likhithreddy98/E-commerce-CartCall)
 
-- Browse 18 sample products by category, open product details and keep a cart across reloads.
-- Sign in with Clerk, pay through Polar and view purchase history after the signed payment event arrives.
-- Open a Stream conversation for a paid order. The chat UI includes threads, typing indicators, reactions, file uploads and GIFs when enabled in Stream.
-- Send a video invitation as support staff and join the same call from the order thread.
-- Manage products as an administrator, upload images with ImageKit and hide listings from the store.
+## 2. Features and functionality
 
-## Local setup
+### Shopping and order management
 
-Use Node.js 22.13 or newer, npm and a running MongoDB server or Atlas database. Run commands from the repository root. The examples use PowerShell.
+- 🛒 **Full-stack e-commerce** - Browse 50 sample products across nine categories, filter by category and view product details.
+- 🔐 **Clerk authentication** - Sign in as a customer, support agent or administrator with access based on your assigned role.
+- 📦 **Cart and order management** - Adjust quantities, keep your cart across page reloads and review confirmed purchases under **Orders**.
+- 💳 **Polar Sandbox checkout** - Test a purchase in USD using prices calculated on the server.
+- 📊 **Admin dashboard** - Add, edit, hide or delete products and open customer orders for support.
+- 📤 **ImageKit uploads** - Upload product photos and automatically size them for catalog cards, thumbnails and detail pages.
 
-```powershell
+### Customer support
+
+- 💬 **Real-time chat with Stream** - Open a paid order and select **Support chat** to start a conversation about that purchase.
+- 📹 **Stream video calls** - An agent or admin selects **Send video call invite**. Both participants can then select **Join video call** in the same chat.
+- ⌨️ **Typing indicators** - See when the other participant is writing a reply.
+- 😀 **Message reactions** - Acknowledge a reply with an emoji.
+- 🧵 **Threaded conversations** - Keep replies about one issue together.
+- 📁 **File sharing** - Attach photos, screenshots or documents to a message.
+- 🎞️ **GIF support** - Share GIFs when the GIF command is enabled in Stream.
+
+## 3. Technologies used
+
+- ⚛️ **Frontend** - React.js, Vite, React Router, TanStack Query, Zustand, Tailwind CSS and DaisyUI.
+- 🚀 **Backend** - Node.js, Express.js and TypeScript, with Zod for input validation.
+- 🗄️ **Database** - MongoDB and its native Node.js driver store products, users and orders.
+- ⚡ **MERN architecture** - The React storefront and admin dashboard share one Express API.
+- 🔔 **Signed webhooks** - Clerk synchronizes user profiles and Polar reports payment confirmations. See [Environment Variables](#environment-variables) for setup.
+- 🚨 **Sentry** - Optional error tracking, performance monitoring and session replay.
+- 📋 **Structured logs** - Each request records an ID, route, HTTP status and duration for debugging.
+
+## 4. Setup and installation
+
+Use **Node.js 22.13 or newer**, npm, Git and a running MongoDB instance. The storefront and API share one [package.json](package.json). After cloning, run all npm commands from the repository root.
+
+### Install dependencies
+
+```sh
 git clone https://github.com/Likhithreddy98/E-commerce-CartCall.git
 cd E-commerce-CartCall
-npm ci
-Copy-Item backend/.env.example backend/.env
-Copy-Item frontend/.env.example frontend/.env
+npm ci --include=dev
 ```
 
-Set `MONGODB_URI` in `backend/.env`. The default points to `mongodb://127.0.0.1:27017/cartcall`. Include a database name in an Atlas URI. Run the seed command to add missing products. Existing slugs keep their current data.
+### Create local configuration files
+
+In PowerShell, copy the templates once. These commands preserve existing settings.
 
 ```powershell
+if (!(Test-Path backend/.env)) { Copy-Item backend/.env.example backend/.env }
+if (!(Test-Path frontend/.env)) { Copy-Item frontend/.env.example frontend/.env }
+```
+
+On macOS or Linux, use the following commands.
+
+```sh
+cp -n backend/.env.example backend/.env
+cp -n frontend/.env.example frontend/.env
+```
+
+Use the [environment variables](#environment-variables) at the end of this README to configure the app. With MongoDB running, you can browse the catalog and use the cart in guest mode.
+
+## 5. Run the application
+
+### Terminal 1 - Seed the catalog and start Express
+
+```sh
 npm run seed
 npm run server
 ```
 
-In a second terminal, run `npm run dev` and open [localhost:5173](http://localhost:5173). Vite forwards API requests to port 3001. Leave `VITE_API_URL` empty for this setup. Check MongoDB connectivity at [localhost:3001/health](http://localhost:3001/health).
+The [seed script](backend/src/seed.ts) inserts missing products by slug. Running it again preserves edits to products with existing slugs. Open [the health endpoint](http://localhost:3001/health) and look for `{"status":"ok"}`.
 
-With only MongoDB configured, you can browse, filter and edit the cart in guest mode. Restart the servers after changing the environment.
+### Terminal 2 - Start React
 
-![CartCall shopping cart](docs/cart.png)
+```sh
+npm run dev
+```
 
-## Configure integrations
+Open [CartCall](http://localhost:5173). Restart both servers after changing environment variables.
 
-Use the names in [backend/.env.example](backend/.env.example) and [frontend/.env.example](frontend/.env.example). Public Vite values are embedded during the build. Keep provider secrets on the server.
+### Run the tests and build the application
 
-1. **Clerk** — Set both publishable keys to the same value and supply the secret and webhook signing keys. Set `FRONTEND_URL` to the browser origin. Register `/webhooks/clerk` for `user.created`, `user.updated` and `user.deleted`. Use a public HTTPS endpoint for webhook delivery. Replay creation or update events for existing users. The default role is customer. Set public metadata to `{"role":"admin"}` or `{"role":"support"}` in the Clerk dashboard for staff accounts.
-2. **Polar** — Configure a sandbox access token, a one-time USD product ID and the webhook secret. Register `order.paid` at `/webhooks/polar`. The server reads the catalog prices, creates a pending order and sends the total to hosted checkout. The webhook verifies the signature, checkout ID, subtotal and currency before showing a paid order.
-3. **ImageKit** — Supply the public key, private key and URL endpoint. For custom delivery domains, also set `VITE_IMAGEKIT_URL_ENDPOINT`. Admins can enter an HTTPS URL directly.
-4. **Stream** — Enable Chat and Video in the same app. Configure the API key and secret. Use the messaging channel type with member-only read access, enable attachments and GIF commands as needed, and configure video permissions for the default call type. Use HTTPS or localhost for camera and microphone access.
-5. **Sentry** — Set the server and browser DSNs to enable error reporting and performance tracing. Express logs request IDs, routes, response status and duration. The development-only demo is at `/demo-sentry`.
+```sh
+npm test
+npm run build
+```
 
-## Architecture
+The automated tests use a temporary MongoDB instance. The first run may download a MongoDB binary.
 
-React Router handles pages, TanStack Query manages API data and Zustand persists cart lines locally. Tailwind CSS and DaisyUI style the store. Express 5 and TypeScript expose the API. Zod validates incoming data. The MongoDB driver manages three collections.
+## 6. Screenshots and demonstration
 
-| Collection | Data and behavior |
+[Watch the walkthrough on Google Drive](https://drive.google.com/file/d/12-K_lFh7QpapI03mcWuVjKVtBGq8fkRL/view?usp=sharing) or select either screenshot for a larger view.
+
+| Browse by category | Review the cart |
 | --- | --- |
-| users | Clerk identity, name, email and role. Clerk IDs are unique. |
-| products | Catalog entries with unique slugs, integer USD cents and an active flag. |
-| orders | Pending checkout and paid order states share one document. Embedded line items preserve names and prices. Unique provider IDs and a conditional update handle duplicate events. Pending documents expire after 30 days. |
+| [![Audio products filtered by category](docs/catalog.png)](docs/catalog.png) | [![Two units of the same product with the updated subtotal](docs/cart.png)](docs/cart.png) |
 
-Customer reads are scoped to the signed-in account. Support and admin roles can open paid orders across accounts. The server checks access before creating a chat session or sending an invitation.
+To try the support workflow, open the same paid order in two browser profiles. Sign in as the customer in one and as a support agent in the other. Send a message, invite the customer to a call and allow camera and microphone access.
 
-## Verification and deployment
+## 7. AI development experience with Code0
 
-- `npm test` starts temporary MongoDB and exercises the Express routes, cart store, catalog, role checks, admin CRUD, checkout pricing, signed webhook retries and order access. The first run downloads a MongoDB binary. Tests use injected identities and a local payment server.
-- `npm run build` compiles the API and bundles the storefront. Set `NODE_ENV=production` and `FRONTEND_URL` to the public origin before running `npm start`. Express serves the frontend and API on the same port.
-- The Dockerfile builds the same application. Pass the public Vite keys as build arguments and supply backend settings at runtime. Run the seed command separately against the target MongoDB database.
+I used the [Code0 extension in VS Code](https://marketplace.visualstudio.com/items?itemName=frigga.code0) to review how CartCall handles product data, account permissions and payments. I checked its explanations against API responses, MongoDB records and automated tests. OpenAI Codex also assisted with implementation, debugging and test automation.
 
-### Known limitations
+## 8. Four development tasks reviewed with Code0
 
-Checkout supports USD. Live Clerk authentication, Polar payments, ImageKit uploads, Stream calls and Sentry delivery require provider credentials and a configured environment. These external workflows still need a live test. Product availability uses an active flag. Physical stock counts and shipping fulfillment are outside the current implementation.
+**1. MongoDB persistence** - Code0 helped me review how unique product slugs and `$setOnInsert` preserve catalog edits.<br>
+I repeated the seed and restarted MongoDB. The catalog retained all 50 products and my edits.
 
-## Development tools
+**2. Account roles** - Code0 helped me compare Clerk's public metadata with the role stored in MongoDB.<br>
+I tested promotions and revocations. Refreshing the profile now picks up role changes after a missed webhook.
 
-OpenAI Codex assisted with the MongoDB migration, API integration tests and browser checks. Code0 requires a Frigga sign-in. The assessment’s Code0 activity log is pending.
+**3. Checkout errors** - Code0 helped me compare the checkout currency with Polar's default currency.<br>
+I verified the $2,797 sandbox subtotal through Polar's API and confirmed the reconciled order in MongoDB.
+
+**4. API testing** - Code0 helped me review duplicate payment events and access to order support.<br>
+I tested product edits, cart limits, webhook retries and chat permissions. All 20 automated tests passed.
+
+## Environment Variables
+
+Use the values below for local development. Replace each placeholder with the corresponding provider value. Leave unused integrations blank. Keep private keys and webhook secrets in the backend and exclude both `.env` files from Git.
+
+### Backend (`/backend/.env`)
+
+```dotenv
+PORT=3001
+NODE_ENV=development
+MONGODB_URI=mongodb://127.0.0.1:27017/cartcall
+FRONTEND_URL=http://localhost:5173
+
+CLERK_PUBLISHABLE_KEY=<your_clerk_publishable_key>
+CLERK_SECRET_KEY=<your_clerk_secret_key>
+CLERK_WEBHOOK_SECRET=<your_clerk_webhook_secret>
+
+SENTRY_DSN=<your_backend_sentry_dsn>
+
+STREAM_API_KEY=<your_stream_api_key>
+STREAM_API_SECRET=<your_stream_api_secret>
+
+IMAGEKIT_PUBLIC_KEY=<your_imagekit_public_key>
+IMAGEKIT_PRIVATE_KEY=<your_imagekit_private_key>
+IMAGEKIT_URL_ENDPOINT=<your_imagekit_url_endpoint>
+
+POLAR_ACCESS_TOKEN=<your_polar_sandbox_access_token>
+POLAR_WEBHOOK_SECRET=<your_polar_webhook_secret>
+POLAR_API_BASE=https://sandbox-api.polar.sh
+POLAR_CHECKOUT_PRODUCT_ID=<your_polar_product_id>
+```
+
+
+
+### Frontend (`/frontend/.env`)
+
+
+```dotenv
+VITE_CLERK_PUBLISHABLE_KEY=<your_clerk_publishable_key>
+VITE_SENTRY_DSN=<your_frontend_sentry_dsn>
+VITE_API_URL=
+VITE_IMAGEKIT_URL_ENDPOINT=
+```

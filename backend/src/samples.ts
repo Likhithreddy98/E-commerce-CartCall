@@ -161,4 +161,292 @@ export const CATALOG = [
     priceCents: 3900,
     imageUrl: "https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=800&q=80",
   },
+  {
+    slug: "forma-office-chair",
+    name: "Forma Office Chair",
+    category: "Workspace",
+    description:
+      "A cushioned seat and curved backrest make this a comfortable choice for a reading corner or a home office.",
+    priceCents: 26900,
+    imageUrl: "https://cdn.dummyjson.com/product-images/furniture/knoll-saarinen-executive-conference-chair/1.webp",
+  },
+  {
+    slug: "cedar-bedside-table",
+    name: "Cedar Bedside Table",
+    category: "Home",
+    description:
+      "Keep a lamp and a book within reach on a compact cherry finish table with storage for small essentials.",
+    priceCents: 11900,
+    imageUrl: "https://cdn.dummyjson.com/product-images/furniture/bedside-table-african-cherry/1.webp",
+  },
+  {
+    slug: "branch-family-photo-frame",
+    name: "Branch Family Photo Frame",
+    category: "Home",
+    description:
+      "Build a family gallery on a single wall with individual photo frames arranged along a branching silhouette.",
+    priceCents: 3499,
+    imageUrl: "https://cdn.dummyjson.com/product-images/home-decoration/family-tree-photo-frame/1.webp",
+  },
+  {
+    slug: "grove-desk-plant",
+    name: "Grove Desk Plant",
+    category: "Workspace",
+    description:
+      "Add a little green to a shelf or windowsill with a compact artificial plant that needs no watering.",
+    priceCents: 1899,
+    imageUrl: "https://cdn.dummyjson.com/product-images/home-decoration/house-showpiece-plant/1.webp",
+  },
+  {
+    slug: "terra-indoor-planter",
+    name: "Terra Indoor Planter",
+    category: "Home",
+    description:
+      "A simple indoor planter sized for kitchen herbs, succulents or a young houseplant.",
+    priceCents: 2400,
+    imageUrl: "https://cdn.dummyjson.com/product-images/home-decoration/plant-pot/1.webp",
+  },
+  {
+    slug: "dusk-table-lamp",
+    name: "Dusk Table Lamp",
+    category: "Home",
+    description:
+      "A shaded lamp for the bedside or lounge. The small base leaves space for a book and your phone.",
+    priceCents: 6499,
+    imageUrl: "https://cdn.dummyjson.com/product-images/home-decoration/table-lamp/1.webp",
+  },
+  {
+    slug: "whirl-countertop-blender",
+    name: "Whirl Countertop Blender",
+    category: "Home",
+    description:
+      "Blend frozen fruit, shakes and sauces in a family-size pitcher with a removable lid for easy cleaning.",
+    priceCents: 8499,
+    imageUrl: "https://cdn.dummyjson.com/product-images/kitchen-accessories/boxed-blender/1.webp",
+  },
+  {
+    slug: "blend-mini-hand-blender",
+    name: "Blend Mini Hand Blender",
+    category: "Home",
+    description:
+      "Puree soups directly in the pot or mix a quick dressing in a cup with this slim immersion blender.",
+    priceCents: 4200,
+    imageUrl: "https://cdn.dummyjson.com/product-images/kitchen-accessories/hand-blender/1.webp",
+  },
+  {
+    slug: "bento-lunch-box",
+    name: "Bento Lunch Box",
+    category: "Travel",
+    description:
+      "Pack lunch and snacks together in a reusable container that fits neatly in a commuter bag.",
+    priceCents: 2499,
+    imageUrl: "https://cdn.dummyjson.com/product-images/kitchen-accessories/lunch-box/1.webp",
+  },
+  {
+    slug: "macbook-pro-14-space-grey",
+    name: "MacBook Pro 14 Space Grey",
+    category: "Laptops",
+    description:
+      "A 14-inch notebook with a bright Retina display, a spacious trackpad and ports for an external display and SD cards.",
+    priceCents: 159900,
+    imageUrl: "https://cdn.dummyjson.com/product-images/laptops/apple-macbook-pro-14-inch-space-grey/1.webp",
+  },
+  {
+    slug: "asus-zenbook-pro-duo",
+    name: "ASUS ZenBook Pro Duo",
+    category: "Laptops",
+    description:
+      "Use the second display for editing controls, chat or reference notes while keeping your main canvas clear.",
+    priceCents: 139900,
+    imageUrl: "https://cdn.dummyjson.com/product-images/laptops/asus-zenbook-pro-dual-screen-laptop/1.webp",
+  },
+  {
+    slug: "huawei-matebook-x-pro",
+    name: "Huawei MateBook X Pro",
+    category: "Laptops",
+    description:
+      "A slim notebook with a tall screen for reading documents, writing code and keeping more rows in view.",
+    priceCents: 99900,
+    imageUrl: "https://cdn.dummyjson.com/product-images/laptops/huawei-matebook-x-pro/1.webp",
+  },
+  {
+    slug: "lenovo-yoga-920",
+    name: "Lenovo Yoga 920",
+    category: "Laptops",
+    description:
+      "Fold the touchscreen into tent mode for films or flip the keyboard back to sketch and take notes.",
+    priceCents: 74900,
+    imageUrl: "https://cdn.dummyjson.com/product-images/laptops/lenovo-yoga-920/1.webp",
+  },
+  {
+    slug: "dell-xps-13-9300",
+    name: "Dell XPS 13 9300",
+    category: "Laptops",
+    description:
+      "A compact 13-inch laptop with narrow display borders and a lightweight chassis for work on the move.",
+    priceCents: 89900,
+    imageUrl: "https://cdn.dummyjson.com/product-images/laptops/new-dell-xps-13-9300-laptop/1.webp",
+  },
+  {
+    slug: "briar-leather-watch",
+    name: "Briar Leather Watch",
+    category: "Wearables",
+    description:
+      "A classic analogue dial and brown leather strap with an adjustable buckle for everyday wear.",
+    priceCents: 11999,
+    imageUrl: "https://cdn.dummyjson.com/product-images/mens-watches/brown-leather-belt-watch/1.webp",
+  },
+  {
+    slug: "amazon-echo-plus",
+    name: "Amazon Echo Plus",
+    category: "Audio",
+    description:
+      "A voice-controlled speaker for streaming playlists, setting kitchen timers and controlling compatible lights.",
+    priceCents: 9900,
+    imageUrl: "https://cdn.dummyjson.com/product-images/mobile-accessories/amazon-echo-plus/1.webp",
+  },
+  {
+    slug: "airpods-max-silver",
+    name: "AirPods Max Silver",
+    category: "Audio",
+    description:
+      "Over-ear wireless headphones with a mesh headband, cushioned ear cups and a dial for volume control.",
+    priceCents: 44900,
+    imageUrl: "https://cdn.dummyjson.com/product-images/mobile-accessories/apple-airpods-max-silver/1.webp",
+  },
+  {
+    slug: "ripple-wireless-charging-pad",
+    name: "Ripple Wireless Charging Pad",
+    category: "Accessories",
+    description:
+      "A low-profile charging surface for a compatible phone and earbuds. Keep it on the desk to reduce cable clutter.",
+    priceCents: 3999,
+    imageUrl: "https://cdn.dummyjson.com/product-images/mobile-accessories/apple-airpower-wireless-charger/1.webp",
+  },
+  {
+    slug: "homepod-mini-space-grey",
+    name: "HomePod mini Space Grey",
+    category: "Audio",
+    description:
+      "A compact smart speaker for music, podcasts and hands-free reminders. Pair two for stereo playback.",
+    priceCents: 9900,
+    imageUrl: "https://cdn.dummyjson.com/product-images/mobile-accessories/apple-homepod-mini-cosmic-grey/1.webp",
+  },
+  {
+    slug: "compact-usb-wall-charger",
+    name: "Compact USB Wall Charger",
+    category: "Accessories",
+    description:
+      "A small wall adapter for charging a phone at home or on the road. Charging cable sold separately.",
+    priceCents: 1900,
+    imageUrl: "https://cdn.dummyjson.com/product-images/mobile-accessories/apple-iphone-charger/1.webp",
+  },
+  {
+    slug: "magsafe-battery-pack",
+    name: "MagSafe Battery Pack",
+    category: "Accessories",
+    description:
+      "A magnetic backup battery that attaches to compatible iPhones for a quick top-up between outlets.",
+    priceCents: 6999,
+    imageUrl: "https://cdn.dummyjson.com/product-images/mobile-accessories/apple-magsafe-battery-pack/1.webp",
+  },
+  {
+    slug: "apple-watch-series-4-gold",
+    name: "Apple Watch Series 4 Gold",
+    category: "Wearables",
+    description:
+      "Track daily activity, receive messages and check directions from a gold finish watch paired with your iPhone.",
+    priceCents: 14900,
+    imageUrl: "https://cdn.dummyjson.com/product-images/mobile-accessories/apple-watch-series-4-gold/1.webp",
+  },
+  {
+    slug: "beats-flex-wireless-earphones",
+    name: "Beats Flex Wireless Earphones",
+    category: "Audio",
+    description:
+      "Lightweight neckband earphones with magnetic buds and inline controls for music and calls.",
+    priceCents: 4999,
+    imageUrl: "https://cdn.dummyjson.com/product-images/mobile-accessories/beats-flex-wireless-earphones/1.webp",
+  },
+  {
+    slug: "plum-silicone-case-for-iphone-12",
+    name: "Plum Silicone Case for iPhone 12",
+    category: "Accessories",
+    description:
+      "A soft-touch case with a raised camera edge, a lined interior and built-in magnets for MagSafe accessories.",
+    priceCents: 2900,
+    imageUrl: "https://cdn.dummyjson.com/product-images/mobile-accessories/iphone-12-silicone-case-with-magsafe-plum/1.webp",
+  },
+  {
+    slug: "stride-camera-monopod",
+    name: "Stride Camera Monopod",
+    category: "Cameras",
+    description:
+      "Support a camera in a crowd with a telescoping single leg and a compact grip for handheld tracking shots.",
+    priceCents: 5400,
+    imageUrl: "https://cdn.dummyjson.com/product-images/mobile-accessories/monopod/1.webp",
+  },
+  {
+    slug: "halo-phone-ring-light",
+    name: "Halo Phone Ring Light",
+    category: "Cameras",
+    description:
+      "Place your phone at the center of the light for even illumination during video calls, tutorials and portraits.",
+    priceCents: 3699,
+    imageUrl: "https://cdn.dummyjson.com/product-images/mobile-accessories/selfie-lamp-with-iphone/1.webp",
+  },
+  {
+    slug: "vista-telescopic-selfie-stick",
+    name: "Vista Telescopic Selfie Stick",
+    category: "Travel",
+    description:
+      "A pocket-size extension pole with a rotating phone mount for group photos and overhead travel shots.",
+    priceCents: 2200,
+    imageUrl: "https://cdn.dummyjson.com/product-images/mobile-accessories/selfie-stick-monopod/1.webp",
+  },
+  {
+    slug: "iphone-13-pro",
+    name: "iPhone 13 Pro",
+    category: "Phones",
+    description:
+      "A 6.1-inch phone with a smooth scrolling display and three rear cameras for wide shots, portraits and close-ups.",
+    priceCents: 59900,
+    imageUrl: "https://cdn.dummyjson.com/product-images/smartphones/iphone-13-pro/1.webp",
+  },
+  {
+    slug: "oppo-f19-pro-plus",
+    name: "Oppo F19 Pro Plus",
+    category: "Phones",
+    description:
+      "An AMOLED screen and 5G connectivity in a slim handset with fast charging for busy days.",
+    priceCents: 27900,
+    imageUrl: "https://cdn.dummyjson.com/product-images/smartphones/oppo-f19-pro-plus/1.webp",
+  },
+  {
+    slug: "realme-c35",
+    name: "Realme C35",
+    category: "Phones",
+    description:
+      "A large Full HD display, generous battery and expandable storage for everyday photos, reading and video.",
+    priceCents: 15900,
+    imageUrl: "https://cdn.dummyjson.com/product-images/smartphones/realme-c35/1.webp",
+  },
+  {
+    slug: "samsung-galaxy-s10",
+    name: "Samsung Galaxy S10",
+    category: "Phones",
+    description:
+      "A compact Galaxy handset with an ultra-wide camera, wireless charging and a headphone jack.",
+    priceCents: 28900,
+    imageUrl: "https://cdn.dummyjson.com/product-images/smartphones/samsung-galaxy-s10/1.webp",
+  },
+  {
+    slug: "onyx-sunglasses",
+    name: "Onyx Sunglasses",
+    category: "Travel",
+    description:
+      "Dark lenses and a simple black frame with folding arms that tuck into a small travel case.",
+    priceCents: 3900,
+    imageUrl: "https://cdn.dummyjson.com/product-images/sunglasses/black-sun-glasses/1.webp",
+  },
 ];

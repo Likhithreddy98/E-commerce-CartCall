@@ -7,6 +7,7 @@ import type { MongoClient } from "mongodb";
 import { createMongoClient } from "../src/db/client.js";
 import { createApp } from "../src/app.js";
 import { seed } from "../src/catalog.js";
+import { CATALOG } from "../src/samples.js";
 import { Webhook } from "standardwebhooks";
 import { createServer } from "node:http";
 import { StreamChat } from "stream-chat";
@@ -55,12 +56,19 @@ test("catalog only shows active products and preserves edits on reseed", async (
   const products = db.collection("products");
   await products.updateOne({ slug: "nova-watch" }, { $set: { active: false } });
   await seed(db);
-  assert.equal(await products.countDocuments(), 18);
+  assert.equal(CATALOG.length, 50);
+  assert.equal(await products.countDocuments(), CATALOG.length);
   const url = base + "/api/products";
-  assert.equal((await (await fetch(url)).json()).products.length, 17);
+  const visible = (await (await fetch(url)).json()).products;
+  assert.equal(visible.length, CATALOG.length - 1);
+  assert.equal(new Set(visible.map((p: { name: string }) => p.name)).size, visible.length);
   assert.equal((await fetch(url + "/nova-watch")).status, 404);
   assert.equal((await fetch(url + "?category=a&category=b")).status, 400);
-  assert.equal((await (await fetch(url + "?category=Audio")).json()).products.length, 3);
+  const audio = (await (await fetch(url + "?category=Audio")).json()).products;
+  assert.deepEqual(
+    audio.map((p: { slug: string }) => p.slug).sort(),
+    CATALOG.filter((p) => p.category === "Audio").map((p) => p.slug).sort(),
+  );
 });
 
 test("profile requires authentication and unsigned events cannot create users", async () => {
